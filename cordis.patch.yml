@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-skill-manager
+      name: '@kafukatree/dsh-skill-manager'
+      config: {}

@@ -1,0 +1,798 @@
+{
+  "version": "2.26",
+  "variables": {"--surface": {"type": "color", "value": "#FFFFFF"}, "--foreground": {"type": "color", "value": "#0A0A0A"}, "--muted-foreground": {"type": "color", "value": "#5D5D5D"}, "--border": {"type": "color", "value": "#E4E4E7"}, "--control-border": {"type": "color", "value": "#D4D4D8"}, "--ring": {"type": "color", "value": "#71717A"}, "--primary-foreground": {"type": "color", "value": "#FFFFFF"}, "--ring-width": {"type": "number", "value": 2}, "--radius-inset": {"type": "number", "value": 6}, "--radius-control": {"type": "number", "value": 10}, "--space-4": {"type": "number", "value": 4}, "--space-8": {"type": "number", "value": 8}, "--space-12": {"type": "number", "value": 12}, "--space-16": {"type": "number", "value": 16}, "--font-sans": {"type": "string", "value": "PingFang SC"}, "--font-mono": {"type": "string", "value": "Menlo"}, "--disabled-background": {"type": "color", "value": "#F4F4F5"}, "--popover": {"type": "color", "value": "#FFFFFF"}},
+  "children": [
+    {
+      "type": "page",
+      "id": "design-components",
+      "name": "界面组件",
+      "children": [
+        {
+          "type": "frame",
+          "id": "official-head",
+          "x": 24,
+          "y": 20,
+          "name": "页首",
+          "width": 1072,
+          "height": 64,
+          "layout": "none",
+          "children": [
+            {"type": "text", "id": "sm41", "x": 0, "y": 0, "name": "技能管理器", "fill": "#101214", "content": "技能管理器", "fontFamily": "PingFang SC", "fontSize": 24, "fontWeight": "600"},
+            {"type": "text", "id": "sm42", "x": 0, "y": 37, "name": "页面说明", "fill": "#707579", "content": "管理本地技能，设置助手可以调用的能力。", "fontFamily": "PingFang SC", "fontSize": 14},
+            {
+              "type": "frame",
+              "id": "sm45",
+              "x": 728,
+              "y": 1,
+              "name": "技能目录、刷新与添加技能",
+              "width": 344,
+              "height": 36,
+              "layout": "none",
+              "reusable": true,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "sm-r5-10",
+                  "name": "技能目录",
+                  "x": 0,
+                  "y": 0,
+                  "width": 103,
+                  "height": 36,
+                  "layout": "none",
+                  "cornerRadius": 8,
+                  "children": [
+                    {"type": "icon", "id": "sm-r5-8", "name": "folder-cog", "x": 13, "y": 10.0, "library": "lucide", "icon": "folder-cog", "width": 16, "height": 16, "fill": "#464646"},
+                    {"type": "text", "id": "sm-r5-9", "name": "技能目录", "x": 33, "y": 0, "content": "技能目录", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#464646", "width": 63, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"}
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "sm-r5-13",
+                  "name": "刷新",
+                  "x": 115,
+                  "y": 0,
+                  "width": 86,
+                  "height": 36,
+                  "layout": "none",
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 8,
+                  "stroke": "#DFDFDF",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "children": [
+                    {"type": "icon", "id": "sm-r5-11", "name": "refresh-cw", "x": 13, "y": 10.0, "library": "lucide", "icon": "refresh-cw", "width": 16, "height": 16, "fill": "#151515"},
+                    {"type": "text", "id": "sm-r5-12", "name": "刷新", "x": 33, "y": 0, "content": "刷新", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515", "width": 46, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"}
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "sm-r5-7",
+                  "name": "添加技能 · 分段按钮",
+                  "x": 213,
+                  "y": 0,
+                  "width": 131,
+                  "height": 36,
+                  "layout": "none",
+                  "fill": "#151515",
+                  "cornerRadius": 9,
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "sm-r5-3",
+                      "name": "添加技能 · 打开本地导入",
+                      "x": 0,
+                      "y": 0,
+                      "width": 96,
+                      "height": 36,
+                      "layout": "none",
+                      "children": [
+                        {"type": "icon", "id": "sm-r5-1", "name": "plus", "x": 12, "y": 10, "library": "lucide", "icon": "plus", "width": 16, "height": 16, "fill": "#FFFFFF"},
+                        {"type": "text", "id": "sm-r5-2", "name": "添加技能", "x": 32, "y": 0, "content": "添加技能", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#FFFFFF", "width": 59, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"}
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "sm-r5-6",
+                      "name": "展开添加方式",
+                      "x": 96,
+                      "y": 0,
+                      "width": 35,
+                      "height": 36,
+                      "layout": "none",
+                      "children": [
+                        {"type": "rectangle", "id": "sm-r5-4", "name": "按钮分界", "x": 0, "y": 6, "width": 1, "height": 24, "fill": "#555555"},
+                        {"type": "icon", "id": "sm-r5-5", "name": "chevron-down", "x": 10, "y": 11, "library": "lucide", "icon": "chevron-down", "width": 15, "height": 15, "fill": "#FFFFFF"}
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "sm113",
+          "x": 24,
+          "y": 80,
+          "name": "本地技能列表",
+          "width": 1072,
+          "height": 648,
+          "layout": "none",
+          "children": [
+            {
+              "type": "frame",
+              "id": "sm70",
+              "x": 0,
+              "y": 155,
+              "name": "pen-local-design",
+              "width": 1072,
+              "height": 67,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "sm70-tile",
+                  "x": 0,
+                  "y": 8,
+                  "name": "技能图标",
+                  "width": 50,
+                  "height": 50,
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 12,
+                  "stroke": "#E0E1E3",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "none",
+                  "children": [
+                    {"type": "icon", "id": "sm70-glyph", "x": 12.5, "y": 12.5, "name": "pen-tool", "width": 25, "height": 25, "icon": "pen-tool", "library": "lucide", "fill": "#3875D6"}
+                  ]
+                },
+                {"type": "text", "id": "sm70-title", "x": 65, "y": 9, "name": "pen-local-design", "fill": "#101214", "content": "pen-local-design", "fontFamily": "Georgia", "fontSize": 17, "fontWeight": "600"},
+                {"type": "text", "id": "sm70-description", "x": 65, "y": 35, "name": "创建和编辑本地画板，检查图层结构并导出预览图。", "fill": "#707579", "content": "创建和编辑本地画板，检查图层结构并导出预览图。", "fontFamily": "PingFang SC", "fontSize": 14},
+                {
+                  "type": "frame",
+                  "id": "sm70-more",
+                  "x": 982,
+                  "y": 17,
+                  "name": "更多操作 · pen-local-design",
+                  "width": 32,
+                  "height": 32,
+                  "layout": "none",
+                  "children": [
+                    {"type": "icon", "id": "sm70-more-glyph", "x": 7, "y": 7, "name": "ellipsis", "width": 18, "height": 18, "icon": "ellipsis", "library": "lucide", "fill": "#707579"}
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "sm70-switch",
+                  "x": 1038,
+                  "y": 23,
+                  "name": "已启用 · pen-local-design",
+                  "width": 34,
+                  "height": 20,
+                  "fill": "#33373B",
+                  "cornerRadius": 10,
+                  "layout": "none",
+                  "children": [
+                    {"type": "ellipse", "id": "sm70-thumb", "x": 16, "y": 2, "name": "滑块", "fill": "#FFFFFF", "width": 16, "height": 16}
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "sm78",
+              "x": 0,
+              "y": 231,
+              "name": "agent-reach",
+              "width": 1072,
+              "height": 67,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "sm78-tile",
+                  "x": 0,
+                  "y": 8,
+                  "name": "技能图标",
+                  "width": 50,
+                  "height": 50,
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 12,
+                  "stroke": "#E0E1E3",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "none",
+                  "children": [
+                    {"type": "icon", "id": "sm78-glyph", "x": 12.5, "y": 12.5, "name": "globe", "width": 25, "height": 25, "icon": "globe", "library": "lucide", "fill": "#238578"}
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "sm86",
+              "x": 0,
+              "y": 307,
+              "name": "office",
+              "width": 1072,
+              "height": 67,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "sm86-tile",
+                  "x": 0,
+                  "y": 8,
+                  "name": "技能图标",
+                  "width": 50,
+                  "height": 50,
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 12,
+                  "stroke": "#E0E1E3",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "none",
+                  "children": [
+                    {"type": "icon", "id": "sm86-glyph", "x": 12.5, "y": 12.5, "name": "files", "width": 25, "height": 25, "icon": "files", "library": "lucide", "fill": "#4971B4"}
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "sm94",
+              "x": 0,
+              "y": 383,
+              "name": "archify",
+              "width": 1072,
+              "height": 67,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "sm94-tile",
+                  "x": 0,
+                  "y": 8,
+                  "name": "技能图标",
+                  "width": 50,
+                  "height": 50,
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 12,
+                  "stroke": "#E0E1E3",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "none",
+                  "children": [
+                    {"type": "icon", "id": "sm94-glyph", "x": 12.5, "y": 12.5, "name": "workflow", "width": 25, "height": 25, "icon": "workflow", "library": "lucide", "fill": "#7761AD"}
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "sm102",
+              "x": 0,
+              "y": 459,
+              "name": "html2pptx",
+              "width": 1072,
+              "height": 67,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "sm102-tile",
+                  "x": 0,
+                  "y": 8,
+                  "name": "技能图标",
+                  "width": 50,
+                  "height": 50,
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 12,
+                  "stroke": "#E0E1E3",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "none",
+                  "children": [
+                    {"type": "icon", "id": "sm102-glyph", "x": 12.5, "y": 12.5, "name": "presentation", "width": 25, "height": 25, "icon": "presentation", "library": "lucide", "fill": "#BD713E"}
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "sm110",
+              "x": 0,
+              "y": 535,
+              "name": "trip-planner",
+              "width": 1072,
+              "height": 67,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "sm110-tile",
+                  "x": 0,
+                  "y": 8,
+                  "name": "技能图标",
+                  "width": 50,
+                  "height": 50,
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 12,
+                  "stroke": "#E0E1E3",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "layout": "none",
+                  "children": [
+                    {"type": "icon", "id": "sm110-glyph", "x": 12.5, "y": 12.5, "name": "map", "width": 25, "height": 25, "icon": "map", "library": "lucide", "fill": "#5E8061"}
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "sm110-switch",
+                  "x": 1038,
+                  "y": 23,
+                  "name": "已停用 · trip-planner",
+                  "width": 34,
+                  "height": 20,
+                  "fill": "#CACDD0",
+                  "cornerRadius": 10,
+                  "layout": "none",
+                  "children": [
+                    {"type": "ellipse", "id": "sm110-thumb", "x": 2, "y": 2, "name": "滑块", "fill": "#FFFFFF", "width": 16, "height": 16}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {"type": "frame", "id": "sm56", "x": 24, "y": 152, "name": "搜索技能", "width": 1072, "height": 40, "fill": "#FFFFFF", "cornerRadius": 9, "stroke": "#E0E1E3", "strokeWidth": 1, "strokeAlignment": "inner", "layout": "none"},
+        {
+          "type": "frame",
+          "id": "sm-r5-33",
+          "name": "添加技能 · 方式菜单",
+          "x": 1130,
+          "y": 20,
+          "width": 324,
+          "height": 257,
+          "layout": "none",
+          "fill": "#FFFFFF",
+          "cornerRadius": 12,
+          "stroke": "#DFDFDF",
+          "strokeWidth": 1,
+          "strokeAlignment": "inner",
+          "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#0000000A"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 5}, "blur": 17, "color": "#00000012"}],
+          "children": [
+            {
+              "type": "frame",
+              "id": "sm-r5-19",
+              "name": "从本地导入",
+              "x": 5,
+              "y": 7,
+              "width": 314,
+              "height": 57,
+              "layout": "none",
+              "cornerRadius": 6,
+              "children": [
+                {"type": "icon", "id": "sm-r5-16", "name": "upload", "x": 12, "y": 16, "library": "lucide", "icon": "upload", "width": 19, "height": 19, "fill": "#464646"},
+                {"type": "text", "id": "sm-r5-17", "name": "从本地导入", "x": 44, "y": 6, "content": "从本地导入", "fontFamily": "PingFang SC", "fontSize": 15, "fontWeight": "500", "fill": "#151515"},
+                {"type": "text", "id": "sm-r5-18", "name": "Markdown、技能文件夹或压缩包", "x": 44, "y": 30, "content": "Markdown、技能文件夹或压缩包", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"}
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "sm-r5-23",
+              "name": "从其他工具导入",
+              "x": 5,
+              "y": 66,
+              "width": 314,
+              "height": 57,
+              "layout": "none",
+              "cornerRadius": 6,
+              "children": [
+                {"type": "icon", "id": "sm-r5-20", "name": "monitor", "x": 12, "y": 16, "library": "lucide", "icon": "monitor", "width": 19, "height": 19, "fill": "#464646"},
+                {"type": "text", "id": "sm-r5-21", "name": "从其他工具导入", "x": 44, "y": 6, "content": "从其他工具导入", "fontFamily": "PingFang SC", "fontSize": 15, "fontWeight": "500", "fill": "#151515"},
+                {"type": "text", "id": "sm-r5-22", "name": "Claude Code、Codex 和 Gemini CLI", "x": 44, "y": 30, "content": "Claude Code、Codex 和 Gemini CLI", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"}
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "sm-r5-27",
+              "name": "从 GitHub 导入",
+              "x": 5,
+              "y": 125,
+              "width": 314,
+              "height": 57,
+              "layout": "none",
+              "cornerRadius": 6,
+              "children": [
+                {"type": "icon", "id": "sm-r5-24", "name": "git-branch", "x": 12, "y": 16, "library": "lucide", "icon": "git-branch", "width": 19, "height": 19, "fill": "#464646"},
+                {"type": "text", "id": "sm-r5-25", "name": "从 GitHub 导入", "x": 44, "y": 6, "content": "从 GitHub 导入", "fontFamily": "PingFang SC", "fontSize": 15, "fontWeight": "500", "fill": "#151515"},
+                {"type": "text", "id": "sm-r5-26", "name": "粘贴仓库链接，或选择公开技能库", "x": 44, "y": 30, "content": "粘贴仓库链接，或选择公开技能库", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"}
+              ]
+            },
+            {"type": "rectangle", "id": "sm-r5-28", "name": "分隔线", "x": 12, "y": 186, "width": 300, "height": 1, "fill": "#DFDFDF"},
+            {
+              "type": "frame",
+              "id": "sm-r5-32",
+              "name": "让 Agent 创建技能",
+              "x": 5,
+              "y": 191,
+              "width": 314,
+              "height": 57,
+              "layout": "none",
+              "cornerRadius": 6,
+              "children": [
+                {"type": "icon", "id": "sm-r5-29", "name": "bot", "x": 12, "y": 16, "library": "lucide", "icon": "bot", "width": 19, "height": 19, "fill": "#464646"},
+                {"type": "text", "id": "sm-r5-30", "name": "让 Agent 创建技能", "x": 44, "y": 6, "content": "让 Agent 创建技能", "fontFamily": "PingFang SC", "fontSize": 15, "fontWeight": "500", "fill": "#151515"},
+                {"type": "text", "id": "sm-r5-31", "name": "在新会话中描述需求，编写技能", "x": 44, "y": 30, "content": "在新会话中描述需求，编写技能", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"}
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "skv-282",
+          "name": "排序选项",
+          "x": 1474,
+          "y": 20,
+          "width": 192,
+          "height": 112,
+          "layout": "none",
+          "fill": "#FFFFFF",
+          "cornerRadius": 10,
+          "stroke": "#E0E1E3",
+          "strokeWidth": 1,
+          "strokeAlignment": "inner",
+          "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#11182412"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 6}, "blur": 19, "color": "#11182417"}],
+          "children": [
+            {
+              "type": "frame",
+              "id": "skv-277",
+              "name": "最近更新",
+              "x": 5,
+              "y": 5,
+              "width": 182,
+              "height": 32,
+              "layout": "none",
+              "fill": "#F0F2F3",
+              "cornerRadius": 5,
+              "children": [
+                {"type": "text", "id": "skv-275", "name": "最近更新", "x": 10, "y": 6, "content": "最近更新", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#101214"},
+                {"type": "icon", "id": "skv-276", "name": "check", "x": 153, "y": 8, "library": "lucide", "icon": "check", "width": 15, "height": 15, "fill": "#101214"}
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "skv-279",
+              "name": "名称 A–Z",
+              "x": 5,
+              "y": 39,
+              "width": 182,
+              "height": 32,
+              "layout": "none",
+              "cornerRadius": 5,
+              "children": [
+                {"type": "text", "id": "skv-278", "name": "名称 A–Z", "x": 10, "y": 6, "content": "名称 A–Z", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#101214"}
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "skv-281",
+              "name": "名称 Z–A",
+              "x": 5,
+              "y": 73,
+              "width": 182,
+              "height": 32,
+              "layout": "none",
+              "cornerRadius": 5,
+              "children": [
+                {"type": "text", "id": "skv-280", "name": "名称 Z–A", "x": 10, "y": 6, "content": "名称 Z–A", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#101214"}
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "skv-297",
+          "name": "pen-local-design · 操作",
+          "x": 1686,
+          "y": 20,
+          "width": 196,
+          "height": 112,
+          "layout": "none",
+          "fill": "#FFFFFF",
+          "cornerRadius": 10,
+          "stroke": "#E0E1E3",
+          "strokeWidth": 1,
+          "strokeAlignment": "inner",
+          "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#11182412"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 6}, "blur": 19, "color": "#11182417"}],
+          "children": [
+            {
+              "type": "frame",
+              "id": "skv-290",
+              "name": "查看技能详情",
+              "x": 5,
+              "y": 5,
+              "width": 186,
+              "height": 32,
+              "layout": "none",
+              "fill": "#F0F2F3",
+              "cornerRadius": 5,
+              "children": [
+                {"type": "icon", "id": "skv-288", "name": "file-text", "x": 10, "y": 8, "library": "lucide", "icon": "file-text", "width": 16, "height": 16, "fill": "#464C50"},
+                {"type": "text", "id": "skv-289", "name": "查看技能详情", "x": 35, "y": 6, "content": "查看技能详情", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#101214"}
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "skv-293",
+              "name": "打开说明文件",
+              "x": 5,
+              "y": 39,
+              "width": 186,
+              "height": 32,
+              "layout": "none",
+              "cornerRadius": 5,
+              "children": [
+                {"type": "icon", "id": "skv-291", "name": "arrow-up-right", "x": 10, "y": 8, "library": "lucide", "icon": "arrow-up-right", "width": 16, "height": 16, "fill": "#464C50"},
+                {"type": "text", "id": "skv-292", "name": "打开说明文件", "x": 35, "y": 6, "content": "打开说明文件", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#101214"}
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "skv-296",
+              "name": "打开技能目录",
+              "x": 5,
+              "y": 73,
+              "width": 186,
+              "height": 32,
+              "layout": "none",
+              "cornerRadius": 5,
+              "children": [
+                {"type": "icon", "id": "skv-294", "name": "folder-open", "x": 10, "y": 8, "library": "lucide", "icon": "folder-open", "width": 16, "height": 16, "fill": "#464C50"},
+                {"type": "text", "id": "skv-295", "name": "打开技能目录", "x": 35, "y": 6, "content": "打开技能目录", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#101214"}
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "skv-224",
+          "name": "空状态插图",
+          "x": 1130,
+          "y": 320,
+          "width": 124,
+          "height": 91,
+          "layout": "none",
+          "children": [
+            {"type": "rectangle", "id": "skv-216", "name": "后页", "x": 30, "y": 12, "width": 55, "height": 63, "fill": "#E3E7EB", "cornerRadius": 8},
+            {"type": "rectangle", "id": "skv-217", "name": "文档", "x": 38, "y": 6, "width": 54, "height": 63, "fill": "#F0F2F4", "cornerRadius": 7},
+            {"type": "rectangle", "id": "skv-218", "name": "文档行", "x": 49, "y": 21, "width": 24, "height": 3, "fill": "#CAD0D5", "cornerRadius": 1.5},
+            {"type": "rectangle", "id": "skv-219", "name": "文档行", "x": 49, "y": 30, "width": 20, "height": 3, "fill": "#CAD0D5", "cornerRadius": 1.5},
+            {"type": "rectangle", "id": "skv-220", "name": "文档行", "x": 49, "y": 39, "width": 14, "height": 3, "fill": "#CAD0D5", "cornerRadius": 1.5},
+            {
+              "type": "frame",
+              "id": "skv-222",
+              "name": "搜索标记",
+              "x": 74,
+              "y": 40,
+              "width": 33,
+              "height": 33,
+              "layout": "none",
+              "fill": "#F6F7F8",
+              "cornerRadius": 16,
+              "stroke": "#D8DDE1",
+              "strokeWidth": 1,
+              "strokeAlignment": "inner",
+              "children": [
+                {"type": "icon", "id": "skv-221", "name": "search", "x": 7.5, "y": 7.5, "library": "lucide", "icon": "search", "width": 18, "height": 18, "fill": "#9099A2"}
+              ]
+            },
+            {"type": "rectangle", "id": "skv-223", "name": "底影", "x": 39, "y": 84, "width": 47, "height": 2, "fill": "#E8EBED", "cornerRadius": 2}
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "skv-247",
+          "name": "空状态插图",
+          "x": 1300,
+          "y": 320,
+          "width": 124,
+          "height": 91,
+          "layout": "none",
+          "children": [
+            {"type": "rectangle", "id": "skv-239", "name": "后页", "x": 30, "y": 12, "width": 55, "height": 63, "fill": "#E3E7EB", "cornerRadius": 8},
+            {"type": "rectangle", "id": "skv-240", "name": "文档", "x": 38, "y": 6, "width": 54, "height": 63, "fill": "#F0F2F4", "cornerRadius": 7},
+            {"type": "rectangle", "id": "skv-241", "name": "文档行", "x": 49, "y": 21, "width": 24, "height": 3, "fill": "#CAD0D5", "cornerRadius": 1.5},
+            {"type": "rectangle", "id": "skv-242", "name": "文档行", "x": 49, "y": 30, "width": 20, "height": 3, "fill": "#CAD0D5", "cornerRadius": 1.5},
+            {"type": "rectangle", "id": "skv-243", "name": "文档行", "x": 49, "y": 39, "width": 14, "height": 3, "fill": "#CAD0D5", "cornerRadius": 1.5},
+            {
+              "type": "frame",
+              "id": "skv-245",
+              "name": "文件夹标记",
+              "x": 74,
+              "y": 40,
+              "width": 33,
+              "height": 33,
+              "layout": "none",
+              "fill": "#F6F7F8",
+              "cornerRadius": 16,
+              "stroke": "#D8DDE1",
+              "strokeWidth": 1,
+              "strokeAlignment": "inner",
+              "children": [
+                {"type": "icon", "id": "skv-244", "name": "folder-open", "x": 7.5, "y": 7.5, "library": "lucide", "icon": "folder-open", "width": 18, "height": 18, "fill": "#9099A2"}
+              ]
+            },
+            {"type": "rectangle", "id": "skv-246", "name": "底影", "x": 39, "y": 84, "width": 47, "height": 2, "fill": "#E8EBED", "cornerRadius": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "type": "page",
+      "id": "design-dialogs",
+      "name": "对话框尺寸",
+      "children": [
+        {"type": "frame", "id": "skv-378", "name": "从本地导入", "x": 0, "y": 0, "width": 556, "height": 461, "layout": "none", "fill": "#FFFFFF", "cornerRadius": 14, "stroke": "#DFDFDF", "strokeWidth": 1, "strokeAlignment": "inner", "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#0000000A"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 10}, "blur": 36, "color": "#00000012"}]},
+        {"type": "frame", "id": "sm-r5-350", "name": "从其他工具导入", "x": 625, "y": 0, "width": 584, "height": 417, "layout": "none", "fill": "#FFFFFF", "cornerRadius": 14, "stroke": "#DFDFDF", "strokeWidth": 1, "strokeAlignment": "inner", "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#0000000A"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 10}, "blur": 36, "color": "#00000012"}]},
+        {"type": "frame", "id": "sm-r5-480", "name": "从 GitHub 导入", "x": 1250, "y": 0, "width": 584, "height": 480, "layout": "none", "fill": "#FFFFFF", "cornerRadius": 14, "stroke": "#DFDFDF", "strokeWidth": 1, "strokeAlignment": "inner", "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#0000000A"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 10}, "blur": 36, "color": "#00000012"}]},
+        {"type": "frame", "id": "sm-r5-439", "name": "从其他工具导入 · 选择技能", "x": 1875, "y": 0, "width": 584, "height": 530, "layout": "none", "fill": "#FFFFFF", "cornerRadius": 14, "stroke": "#DFDFDF", "strokeWidth": 1, "strokeAlignment": "inner", "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#0000000A"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 10}, "blur": 36, "color": "#00000012"}]},
+        {"type": "frame", "id": "sm-r5-528", "name": "从 GitHub 导入 · 选择技能", "x": 0, "y": 580, "width": 584, "height": 524, "layout": "none", "fill": "#FFFFFF", "cornerRadius": 14, "stroke": "#DFDFDF", "strokeWidth": 1, "strokeAlignment": "inner", "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#0000000A"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 10}, "blur": 36, "color": "#00000012"}]},
+        {"type": "frame", "id": "sm-r5-57", "name": "让 Agent 创建技能", "x": 625, "y": 580, "width": 550, "height": 404, "layout": "none", "fill": "#FFFFFF", "cornerRadius": 14, "stroke": "#DFDFDF", "strokeWidth": 1, "strokeAlignment": "inner", "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#0000000A"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 10}, "blur": 36, "color": "#00000012"}]},
+        {"type": "frame", "id": "sm-r5-196", "name": "预览技能包", "x": 1250, "y": 580, "width": 552, "height": 453, "layout": "none", "fill": "#FFFFFF", "cornerRadius": 14, "stroke": "#DFDFDF", "strokeWidth": 1, "strokeAlignment": "inner", "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#0000000A"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 10}, "blur": 36, "color": "#00000012"}]},
+        {"type": "frame", "id": "skv-408", "name": "确认导入", "x": 1875, "y": 580, "width": 552, "height": 466, "layout": "none", "fill": "#FFFFFF", "cornerRadius": 14, "stroke": "#DFDFDF", "strokeWidth": 1, "strokeAlignment": "inner", "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#0000000A"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 10}, "blur": 36, "color": "#00000012"}]},
+        {"type": "frame", "id": "skv-425", "name": "导入技能 · 处理中", "x": 0, "y": 1160, "width": 496, "height": 241, "layout": "none", "fill": "#FFFFFF", "cornerRadius": 16, "stroke": "#E0E1E3", "strokeWidth": 1, "strokeAlignment": "inner", "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#11182412"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 11}, "blur": 36, "color": "#11182417"}]},
+        {"type": "frame", "id": "skv-478", "name": "导入技能 · 缺少说明文件", "x": 625, "y": 1160, "width": 496, "height": 320, "layout": "none", "fill": "#FFFFFF", "cornerRadius": 16, "stroke": "#E0E1E3", "strokeWidth": 1, "strokeAlignment": "inner", "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#11182412"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 11}, "blur": 36, "color": "#11182417"}]},
+        {"type": "frame", "id": "skv-504", "name": "导入技能 · 名称冲突", "x": 1250, "y": 1160, "width": 496, "height": 320, "layout": "none", "fill": "#FFFFFF", "cornerRadius": 16, "stroke": "#E0E1E3", "strokeWidth": 1, "strokeAlignment": "inner", "effect": [{"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 2}, "blur": 5, "color": "#11182412"}, {"type": "shadow", "shadowType": "outer", "offset": {"x": 0, "y": 11}, "blur": 36, "color": "#11182417"}]}
+      ]
+    },
+    {
+      "type": "page",
+      "id": "design-copy",
+      "name": "界面文案",
+      "children": [
+        {"type": "text", "id": "sm-r5-60", "name": "刷新中", "x": 24, "y": 16, "content": "刷新中", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515", "width": 46, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-63", "name": "正在扫描技能目录…", "x": 24, "y": 44, "content": "正在扫描技能目录…", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "skv-199", "name": "搜索结果", "x": 24, "y": 72, "content": "搜索结果", "fontFamily": "PingFang SC", "fontSize": 15, "fontWeight": "500", "fill": "#63676A"},
+        {"type": "text", "id": "skv-226", "name": "试试其他关键词，或清除搜索查看全部技能。", "x": 24, "y": 100, "content": "试试其他关键词，或清除搜索查看全部技能。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#707579", "width": 1072, "height": 23, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "skv-248", "name": "还没有本地技能", "x": 24, "y": 128, "content": "还没有本地技能", "fontFamily": "PingFang SC", "fontSize": 17, "fontWeight": "500", "fill": "#101214", "width": 1072, "height": 29, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "skv-249", "name": "导入已有技能，或让 Agent 帮你创建第一个技能。", "x": 24, "y": 156, "content": "导入已有技能，或让 Agent 帮你创建第一个技能。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#707579", "width": 1072, "height": 23, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "skv-301", "name": "返回技能列表", "x": 24, "y": 184, "content": "返回技能列表", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#707579"},
+        {"type": "text", "id": "skv-316", "name": "文件位置", "x": 24, "y": 212, "content": "文件位置", "fontFamily": "PingFang SC", "fontSize": 17, "fontWeight": "600", "fill": "#101214"},
+        {"type": "text", "id": "skv-324", "name": "使用说明", "x": 24, "y": 240, "content": "使用说明", "fontFamily": "PingFang SC", "fontSize": 17, "fontWeight": "600", "fill": "#101214"},
+        {"type": "text", "id": "skv-358", "name": "撤销", "x": 24, "y": 268, "content": "撤销", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "600", "fill": "#101214"},
+        {"type": "text", "id": "sm-r5-93", "name": "从本地导入", "x": 24, "y": 296, "content": "从本地导入", "fontFamily": "PingFang SC", "fontSize": 20, "fontWeight": "600", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-76", "name": "将技能文件或文件夹拖到这里", "x": 24, "y": 324, "content": "将技能文件或文件夹拖到这里", "fontFamily": "PingFang SC", "fontSize": 15, "fontWeight": "500", "fill": "#151515", "width": 508, "height": 27, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-77", "name": "选择文件", "x": 24, "y": 352, "content": "选择文件", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515", "width": 94, "height": 32, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-79", "name": "选择文件夹", "x": 24, "y": 380, "content": "选择文件夹", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515", "width": 103, "height": 32, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-82", "name": "Markdown", "x": 24, "y": 408, "content": "Markdown", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "500", "fill": "#464646"},
+        {"type": "text", "id": "sm-r5-83", "name": "单个 .md 文件，YAML 文件头含 name 和 description。", "x": 24, "y": 436, "content": "单个 .md 文件，YAML 文件头含 name 和 description。", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-84", "name": "技能文件夹", "x": 24, "y": 464, "content": "技能文件夹", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "500", "fill": "#464646"},
+        {"type": "text", "id": "sm-r5-86", "name": "压缩包", "x": 24, "y": 492, "content": "压缩包", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "500", "fill": "#464646"},
+        {"type": "text", "id": "sm-r5-89", "name": "取消", "x": 24, "y": 520, "content": "取消", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515", "width": 65, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-91", "name": "预览导入", "x": 24, "y": 548, "content": "预览导入", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#888888", "width": 83, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-125", "name": "确认导入", "x": 24, "y": 576, "content": "确认导入", "fontFamily": "PingFang SC", "fontSize": 20, "fontWeight": "600", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-126", "name": "这个文件夹中的技能说明和配套文件将一起导入。", "x": 24, "y": 604, "content": "这个文件夹中的技能说明和配套文件将一起导入。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-103", "name": "重新选择", "x": 24, "y": 632, "content": "重新选择", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#464646", "width": 78, "height": 32, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-106", "name": "技能名称", "x": 24, "y": 660, "content": "技能名称", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-108", "name": "描述", "x": 24, "y": 688, "content": "描述", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-111", "name": "保存到", "x": 24, "y": 716, "content": "保存到", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-117", "name": "导入后启用", "x": 24, "y": 744, "content": "导入后启用", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-123", "name": "确认导入", "x": 624, "y": 16, "content": "确认导入", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#FFFFFF", "width": 96, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "skv-424", "name": "导入技能", "x": 624, "y": 44, "content": "导入技能", "fontFamily": "PingFang SC", "fontSize": 20, "fontWeight": "600", "fill": "#101214"},
+        {"type": "text", "id": "skv-503", "name": "导入技能", "x": 624, "y": 72, "content": "导入技能", "fontFamily": "PingFang SC", "fontSize": 20, "fontWeight": "600", "fill": "#101214"},
+        {"type": "text", "id": "skv-492", "name": "已存在同名技能", "x": 624, "y": 100, "content": "已存在同名技能", "fontFamily": "PingFang SC", "fontSize": 15, "fontWeight": "600", "fill": "#845F23"},
+        {"type": "text", "id": "skv-494", "name": "替换会覆盖该目录中的现有文件。", "x": 624, "y": 128, "content": "替换会覆盖该目录中的现有文件。", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#464C50"},
+        {"type": "text", "id": "skv-501", "name": "确认替换", "x": 624, "y": 156, "content": "确认替换", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#FFFFFF", "width": 84, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-159", "name": "请核对 Markdown 文件中的技能信息，再选择保存位置。", "x": 624, "y": 184, "content": "请核对 Markdown 文件中的技能信息，再选择保存位置。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-192", "name": "预览技能包", "x": 624, "y": 212, "content": "预览技能包", "fontFamily": "PingFang SC", "fontSize": 20, "fontWeight": "600", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-193", "name": "导入时将保留技能说明和配套文件的目录结构。", "x": 624, "y": 240, "content": "导入时将保留技能说明和配套文件的目录结构。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-186", "name": "压缩包内容", "x": 624, "y": 268, "content": "压缩包内容", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-190", "name": "核对信息", "x": 624, "y": 296, "content": "核对信息", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#FFFFFF", "width": 94, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-226", "name": "解包后，技能说明和配套文件将保存到同一目录。", "x": 624, "y": 324, "content": "解包后，技能说明和配套文件将保存到同一目录。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-293", "name": "检查技能文件", "x": 624, "y": 352, "content": "检查技能文件", "fontFamily": "PingFang SC", "fontSize": 20, "fontWeight": "600", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-289", "name": "重新选择", "x": 624, "y": 380, "content": "重新选择", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515", "width": 88, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-291", "name": "重新检查", "x": 624, "y": 408, "content": "重新检查", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#FFFFFF", "width": 98, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-346", "name": "从其他工具导入", "x": 624, "y": 436, "content": "从其他工具导入", "fontFamily": "PingFang SC", "fontSize": 20, "fontWeight": "600", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-347", "name": "选择一个工具目录，查看其中的技能。", "x": 624, "y": 464, "content": "选择一个工具目录，查看其中的技能。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-338", "name": "目录范围", "x": 624, "y": 492, "content": "目录范围", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-333", "name": "个人目录", "x": 624, "y": 520, "content": "个人目录", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "500", "fill": "#151515", "width": 64, "height": 30, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-336", "name": "当前项目", "x": 624, "y": 548, "content": "当前项目", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#464646", "width": 64, "height": 30, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-320", "name": "已纳入扫描", "x": 624, "y": 576, "content": "已纳入扫描", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-344", "name": "查看技能", "x": 624, "y": 604, "content": "查看技能", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#FFFFFF", "width": 94, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-389", "name": "以下路径均相对于当前项目根目录。", "x": 624, "y": 632, "content": "以下路径均相对于当前项目根目录。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-436", "name": "从其他工具导入 · 选择技能", "x": 624, "y": 660, "content": "从其他工具导入 · 选择技能", "fontFamily": "PingFang SC", "fontSize": 20, "fontWeight": "600", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-423", "name": "目录中的技能", "x": 624, "y": 688, "content": "目录中的技能", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-410", "name": "已在技能库", "x": 624, "y": 716, "content": "已在技能库", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-426", "name": "默认保存到", "x": 624, "y": 744, "content": "默认保存到", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-428", "name": "，可在确认时更改。", "x": 1224, "y": 16, "content": "，可在确认时更改。", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-431", "name": "上一步", "x": 1224, "y": 44, "content": "上一步", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515", "width": 76, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-433", "name": "预览导入", "x": 1224, "y": 72, "content": "预览导入", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#FFFFFF", "width": 94, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-476", "name": "从 GitHub 导入", "x": 1224, "y": 100, "content": "从 GitHub 导入", "fontFamily": "PingFang SC", "fontSize": 20, "fontWeight": "600", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-477", "name": "粘贴公开仓库或技能子目录链接，也可以从下方选择仓库。", "x": 1224, "y": 128, "content": "粘贴公开仓库或技能子目录链接，也可以从下方选择仓库。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-463", "name": "来源链接", "x": 1224, "y": 156, "content": "来源链接", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-465", "name": "https://github.com/anthropics/skills", "x": 1224, "y": 184, "content": "https://github.com/anthropics/skills", "fontFamily": "Menlo", "fontSize": 12, "fontWeight": "400", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-467", "name": "常用仓库", "x": 1224, "y": 212, "content": "常用仓库", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-468", "name": "浏览 skills.sh 目录", "x": 1224, "y": 240, "content": "浏览 skills.sh 目录", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#464646", "width": 124, "height": 27, "textGrowth": "fixed-width-height", "textAlign": "right", "textAlignVertical": "middle", "href": "https://skills.sh/"},
+        {"type": "text", "id": "sm-r5-474", "name": "查看技能", "x": 1224, "y": 268, "content": "查看技能", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#FFFFFF", "width": 94, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-525", "name": "从 GitHub 导入 · 选择技能", "x": 1224, "y": 296, "content": "从 GitHub 导入 · 选择技能", "fontFamily": "PingFang SC", "fontSize": 20, "fontWeight": "600", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-503", "name": "公开仓库", "x": 1224, "y": 324, "content": "公开仓库", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-506", "name": "搜索技能名称或路径", "x": 1224, "y": 352, "content": "搜索技能名称或路径", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-509", "name": "最近浏览", "x": 1224, "y": 380, "content": "最近浏览", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-512", "name": "技能目录", "x": 1224, "y": 408, "content": "技能目录", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-591", "name": "所选技能子目录将从 GitHub 复制到下方位置。", "x": 1224, "y": 436, "content": "所选技能子目录将从 GitHub 复制到下方位置。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-605", "name": "技能目录", "x": 1224, "y": 464, "content": "技能目录", "fontFamily": "PingFang SC", "fontSize": 24, "fontWeight": "600", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-606", "name": "添加自定义目录后，DSH 会扫描其中的技能。", "x": 1224, "y": 492, "content": "添加自定义目录后，DSH 会扫描其中的技能。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-608", "name": "添加目录", "x": 1224, "y": 520, "content": "添加目录", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#FFFFFF", "width": 74, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-611", "name": "导入存放目录", "x": 1224, "y": 548, "content": "导入存放目录", "fontFamily": "PingFang SC", "fontSize": 17, "fontWeight": "600", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-599", "name": "目录名称", "x": 1224, "y": 576, "content": "目录名称", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-600", "name": "路径", "x": 1224, "y": 604, "content": "路径", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-601", "name": "来源", "x": 1224, "y": 632, "content": "来源", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-602", "name": "操作", "x": 1224, "y": 660, "content": "操作", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C", "width": 64, "height": 28, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-639", "name": "自动发现的目录", "x": 1224, "y": 688, "content": "自动发现的目录", "fontFamily": "PingFang SC", "fontSize": 17, "fontWeight": "600", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-640", "name": "项目路径相对于当前项目的根目录。", "x": 1224, "y": 716, "content": "项目路径相对于当前项目的根目录。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-642", "name": "只读", "x": 1224, "y": 744, "content": "只读", "fontFamily": "PingFang SC", "fontSize": 13, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-674", "name": "添加目录", "x": 1824, "y": 16, "content": "添加目录", "fontFamily": "PingFang SC", "fontSize": 20, "fontWeight": "600", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-675", "name": "选择文件夹，或直接输入目录路径。", "x": 1824, "y": 44, "content": "选择文件夹，或直接输入目录路径。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#6C6C6C"},
+        {"type": "text", "id": "sm-r5-660", "name": "目录路径", "x": 1824, "y": 72, "content": "目录路径", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-664", "name": "选择文件夹", "x": 1824, "y": 100, "content": "选择文件夹", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515", "width": 86, "height": 40, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-666", "name": "名称（可选）", "x": 1824, "y": 128, "content": "名称（可选）", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-670", "name": "取消", "x": 1824, "y": 156, "content": "取消", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#151515", "width": 66, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-672", "name": "添加目录", "x": 1824, "y": 184, "content": "添加目录", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#FFFFFF", "width": 92, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"},
+        {"type": "text", "id": "sm-r5-694", "name": "移除目录？", "x": 1824, "y": 212, "content": "移除目录？", "fontFamily": "PingFang SC", "fontSize": 20, "fontWeight": "600", "fill": "#151515"},
+        {"type": "text", "id": "sm-r5-688", "name": "DSH 将停止扫描此目录。已有技能文件会保留在原处。", "x": 1824, "y": 240, "content": "DSH 将停止扫描此目录。已有技能文件会保留在原处。", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "400", "fill": "#464646"},
+        {"type": "text", "id": "sm-r5-692", "name": "移除目录", "x": 1824, "y": 268, "content": "移除目录", "fontFamily": "PingFang SC", "fontSize": 14, "fontWeight": "500", "fill": "#FFFFFF", "width": 92, "height": 36, "textGrowth": "fixed-width-height", "textAlign": "center", "textAlignVertical": "middle"}
+      ]
+    },
+    {
+      "type": "page",
+      "id": "design-glyphs",
+      "name": "Lucide 图标",
+      "children": [
+        {
+          "type": "frame",
+          "id": "design-glyph-catalog",
+          "name": "导出图标",
+          "x": 0,
+          "y": 0,
+          "width": 640,
+          "height": 200,
+          "layout": "none",
+          "children": [
+            {"type": "icon", "id": "design-glyph-globe", "x": 24, "y": 20, "name": "globe", "width": 25, "height": 25, "icon": "globe", "library": "lucide", "fill": "#238578"},
+            {"type": "icon", "id": "design-glyph-files", "x": 76, "y": 20, "name": "files", "width": 25, "height": 25, "icon": "files", "library": "lucide", "fill": "#4971B4"},
+            {"type": "icon", "id": "design-glyph-workflow", "x": 128, "y": 20, "name": "workflow", "width": 25, "height": 25, "icon": "workflow", "library": "lucide", "fill": "#7761AD"},
+            {"type": "icon", "id": "design-glyph-presentation", "x": 180, "y": 20, "name": "presentation", "width": 25, "height": 25, "icon": "presentation", "library": "lucide", "fill": "#BD713E"},
+            {"type": "icon", "id": "design-glyph-map", "x": 232, "y": 20, "name": "map", "width": 25, "height": 25, "icon": "map", "library": "lucide", "fill": "#5E8061"},
+            {"type": "icon", "id": "sm-r5-55", "name": "x", "x": 284, "y": 20, "library": "lucide", "icon": "x", "width": 16, "height": 16, "fill": "#6C6C6C"},
+            {"type": "icon", "id": "sm-r5-43", "name": "folder", "x": 336, "y": 20, "library": "lucide", "icon": "folder", "width": 17, "height": 17, "fill": "#6C6C6C"},
+            {"type": "icon", "id": "sm-r5-59", "name": "loader", "x": 388, "y": 20, "library": "lucide", "icon": "loader", "width": 16, "height": 16, "fill": "#151515"},
+            {"type": "icon", "id": "sm-r5-65", "name": "circle-check", "x": 440, "y": 20, "library": "lucide", "icon": "circle-check", "width": 17, "height": 17, "fill": "#464646"},
+            {"type": "icon", "id": "skv-300", "name": "arrow-left", "x": 492, "y": 20, "library": "lucide", "icon": "arrow-left", "width": 16, "height": 16, "fill": "#707579"},
+            {"type": "icon", "id": "skv-363", "name": "folder-plus", "x": 544, "y": 20, "library": "lucide", "icon": "folder-plus", "width": 24, "height": 24, "fill": "#626262"},
+            {"type": "icon", "id": "sm-r5-165", "name": "file-archive", "x": 596, "y": 20, "library": "lucide", "icon": "file-archive", "width": 18, "height": 18, "fill": "#606060"},
+            {"type": "icon", "id": "sm-r5-284", "name": "circle-alert", "x": 24, "y": 72, "library": "lucide", "icon": "circle-alert", "width": 18, "height": 18, "fill": "#99453D"},
+            {"type": "icon", "id": "sm-r5-332", "name": "house", "x": 76, "y": 72, "library": "lucide", "icon": "house", "width": 15, "height": 15, "fill": "#464646"},
+            {"type": "icon", "id": "sm-r5-309", "name": "square-terminal", "x": 128, "y": 72, "library": "lucide", "icon": "square-terminal", "width": 18, "height": 18, "fill": "#606060"},
+            {"type": "icon", "id": "sm-r5-313", "name": "circle-dot", "x": 180, "y": 72, "library": "lucide", "icon": "circle-dot", "width": 17, "height": 17, "fill": "#151515"},
+            {"type": "icon", "id": "sm-r5-315", "name": "braces", "x": 232, "y": 72, "library": "lucide", "icon": "braces", "width": 18, "height": 18, "fill": "#606060"},
+            {"type": "icon", "id": "sm-r5-319", "name": "circle", "x": 284, "y": 72, "library": "lucide", "icon": "circle", "width": 17, "height": 17, "fill": "#6C6C6C"},
+            {"type": "icon", "id": "sm-r5-322", "name": "sparkles", "x": 336, "y": 72, "library": "lucide", "icon": "sparkles", "width": 18, "height": 18, "fill": "#606060"},
+            {"type": "icon", "id": "sm-r5-407", "name": "library", "x": 388, "y": 72, "library": "lucide", "icon": "library", "width": 17, "height": 17, "fill": "#6C6C6C"},
+            {"type": "icon", "id": "sm-r5-464", "name": "link", "x": 440, "y": 72, "library": "lucide", "icon": "link", "width": 17, "height": 17, "fill": "#6C6C6C"},
+            {"type": "icon", "id": "sm-r5-469", "name": "external-link", "x": 492, "y": 72, "library": "lucide", "icon": "external-link", "width": 13, "height": 13, "fill": "#464646"},
+            {"type": "icon", "id": "sm-r5-441", "name": "book-marked", "x": 544, "y": 72, "library": "lucide", "icon": "book-marked", "width": 18, "height": 18, "fill": "#606060"},
+            {"type": "icon", "id": "sm-r5-451", "name": "arrow-up-left", "x": 596, "y": 72, "library": "lucide", "icon": "arrow-up-left", "width": 17, "height": 17, "fill": "#6C6C6C"},
+            {"type": "icon", "id": "sm-r5-508", "name": "list-filter", "x": 24, "y": 124, "library": "lucide", "icon": "list-filter", "width": 17, "height": 17, "fill": "#6C6C6C"},
+            {"type": "icon", "id": "sm-r5-641", "name": "lock-keyhole", "x": 76, "y": 124, "library": "lucide", "icon": "lock-keyhole", "width": 14, "height": 14, "fill": "#6C6C6C"},
+            {"type": "icon", "id": "design-glyph-layers", "x": 128, "y": 124, "name": "layers", "width": 16, "height": 16, "icon": "layers", "library": "lucide", "fill": "#111419"}
+          ]
+        }
+      ]
+    }
+  ]
+}

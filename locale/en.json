@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "title": "Skill manager",
+    "description": "Browse skills across modes and see how each mode supports automatic and manual invocation. Manage skill directories, import, delete and restore your own skills and packages, or create a skill in a new conversation."
+  },
+  "document": {
+    "loading": "Loading document",
+    "retry": "Retry",
+    "copy": "Copy",
+    "copied": "Copied",
+    "codeBlock": "Code block",
+    "wrap": "Wrap lines",
+    "unwrap": "Turn off line wrapping",
+    "footnotes": "Footnotes"
+  }
+}

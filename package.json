@@ -1,0 +1,77 @@
+{
+  "name": "@kafukatree/dsh-skill-manager",
+  "version": "0.3.1",
+  "type": "module",
+  "description": "A DeepSeek Harness sidebar for browsing, importing, and creating agent skills by workspace and mode.",
+  "license": "MIT",
+  "author": "KafukaTree",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KafukaTree/dsh-skill-manager.git"
+  },
+  "homepage": "https://github.com/KafukaTree/dsh-skill-manager#readme",
+  "bugs": { "url": "https://github.com/KafukaTree/dsh-skill-manager/issues" },
+  "keywords": ["deepseek-harness", "dsh", "agent-skills", "skill-manager", "plugin"],
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
+  "main": "./host.mjs",
+  "exports": {
+    ".": "./host.mjs",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "*.mjs",
+    "*.css",
+    "client.js",
+    "cordis.patch.yml",
+    "design/",
+    "scripts/build.mjs",
+    "scripts/export-design.py",
+    "scripts/run-tests.mjs",
+    "skills/skill-creator/SKILL.md",
+    "test/*.test.mjs",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "LICENSE-lucide.txt"
+  ],
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": "^0.2.3-alpha.3"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-api-workspace-controller",
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "design:check": "python3 scripts/export-design.py --check",
+    "test": "node scripts/run-tests.mjs"
+  },
+  "dependencies": {
+    "yaml": "2.9.1",
+    "yauzl": "3.4.0"
+  },
+  "bundleDependencies": ["yaml", "yauzl"],
+  "devDependencies": {
+    "esbuild-wasm": "0.27.4"
+  }
+}

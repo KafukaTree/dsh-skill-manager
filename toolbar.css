@@ -1,0 +1,228 @@
+/* The Plugins page centers a 960px column inside a viewport-based gutter. Its
+   compact header breakpoint is measured inside that gutter, not at window width. */
+.sm-ui-page[data-view="list"] {
+  --sm-page-gutter: clamp(24px, 4vw, 48px);
+  container: sm-library / inline-size;
+  max-inline-size: calc(960px + 2 * var(--sm-page-gutter));
+  padding: 0 var(--sm-page-gutter) 48px;
+}
+
+.sm-manager:has(.sm-ui-page[data-view="list"]) { background: var(--dsw-alias-bg-base, var(--sm-bg)); }
+
+@media (max-width: 767px) {
+  .sm-ui-page[data-view="list"] { --sm-page-gutter: 20px; }
+}
+
+.sm-ui-library > .sm-pen-header {
+  min-block-size: 0;
+  padding-block-start: 28px;
+  gap: 16px;
+}
+
+[data-platform="darwin"] .sm-ui-library > .sm-pen-header {
+  padding-block-start: calc(28px + var(--dsh-frame-top-clearance, 0px));
+}
+
+.sm-pen-header [data-part="heading"] { flex: 0 1 auto; max-inline-size: 100%; }
+.sm-pen-header [data-part="description"] { margin-block-start: 4px; }
+
+.sm-pen-header [data-part="actions"] {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  gap: 8px 16px;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.sm-pen-header [data-part="actions"] button {
+  height: 32px;
+  min-width: 0;
+  padding: 0 12px;
+  border-radius: var(--dsw-radius-md, 12px);
+  color: var(--dsw-alias-label-primary, var(--sm-ink));
+}
+
+.sm-pen-header [data-part="actions"] [data-pen-icon] {
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+}
+
+.sm-pen-header [data-part="actions"] svg { width: 13px; height: 13px; }
+.sm-pen-header [data-part="actions"] [data-part$="-label"] { color: inherit; }
+
+.sm-pen-header [data-part="actions"] [data-part="refresh"] {
+  width: 72px;
+  border: 0.5px solid transparent;
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--dsh-hairline-width, 0.5px) var(--dsh-button-outline-color, var(--dsw-alias-border-l3, var(--sm-line)));
+}
+
+.sm-pen-header [data-part="actions"] [data-part="refresh"]:where([aria-busy="true"]) { width: auto; }
+
+.sm-pen-header [data-part="split"] { flex: none; align-items: stretch; background: transparent; }
+
+.sm-pen-header [data-part="split"] button {
+  background: var(--dsw-alias-button-primary-fill, var(--sm-primary));
+  color: var(--dsw-alias-label-primary-foreground, var(--sm-on-primary));
+}
+
+.sm-pen-header [data-part="split"] [data-part="add"] {
+  width: 97px;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.sm-pen-header [data-part="split"] [data-part="add-menu"] {
+  width: 32px;
+  padding: 0;
+  border-inline-start: 0.5px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.sm-pen-header [data-part="add-menu"] svg { width: 12px; height: 12px; }
+.sm-pen-header [data-part="add-menu"] [data-part="divider"] { display: none; }
+
+/* A refresh in progress keeps keyboard focus through aria-disabled. */
+.sm-pen-header [data-part="actions"] button:is(:disabled, [aria-disabled="true"]) { opacity: .4; cursor: not-allowed; }
+.sm-pen-header [data-part="actions"] button:focus-visible,
+.sm-ui-tabs .sm-ui-tab:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+}
+
+.sm-pen-header [data-part="actions"] [data-part="directories"]:active:enabled {
+  background: var(--dsw-alias-interactive-bg-active, var(--sm-soft));
+}
+
+@media (hover: hover) {
+  .sm-pen-header [data-part="actions"] :is([data-part="refresh"], [data-part="directories"]):hover:enabled {
+    background: var(--dsw-alias-interactive-bg-hover, var(--sm-soft));
+  }
+  .sm-pen-header [data-part="split"] button:hover:enabled {
+    background: var(--dsw-alias-button-primary-hover, var(--sm-primary));
+  }
+}
+
+@media (hover: none) {
+  .sm-pen-header [data-part="actions"] :is([data-part="refresh"], [data-part="directories"]):hover:enabled:not(:active) { background: transparent; }
+  .sm-pen-header [data-part="split"] button:hover:enabled { background: var(--dsw-alias-button-primary-fill, var(--sm-primary)); }
+}
+
+.sm-pen-header [data-part="split"] [data-part="add-menu"][aria-expanded="true"] {
+  background: var(--dsw-alias-button-primary-hover, var(--sm-primary));
+}
+
+.sm-pen-header [data-part="actions"] [data-part="refresh"][aria-disabled="true"]:hover { background: transparent; }
+
+/* SegmentedTabs, size sm. The Plugins view has two 120px segments; the skill
+   filters use three, keeping the same inner width and the 2px track inset. */
+.sm-ui-tab-row { display: flex; flex: 1 1 100%; min-inline-size: 0; }
+
+.sm-ui-tab-row .sm-ui-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  width: 364px;
+  max-width: 100%;
+  margin: 0;
+  padding: 2px;
+  border-radius: calc(var(--dsw-radius-md, 12px) + 2px);
+  background: var(--dsw-alias-bg-module-platform, var(--sm-soft));
+}
+
+.sm-ui-tabs::before {
+  content: '';
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  width: calc((100% - 4px) / 3);
+  border: .5px solid var(--dsw-alias-border-l3, var(--sm-line));
+  border-radius: var(--dsw-radius-md, 12px);
+  background: var(--dsw-alias-bg-layer-3, var(--sm-bg));
+  pointer-events: none;
+  transition: transform 180ms ease;
+}
+
+.sm-ui-tabs:has(> :nth-child(2)[aria-selected="true"])::before { transform: translateX(100%); }
+.sm-ui-tabs:has(> :nth-child(3)[aria-selected="true"])::before { transform: translateX(200%); }
+
+.sm-ui-tabs .sm-ui-tab {
+  position: relative;
+  min-inline-size: 0;
+  block-size: 30px;
+  padding: 0 12px;
+  border-radius: var(--dsw-radius-md, 12px);
+  corner-shape: round;
+  color: var(--dsw-alias-label-secondary, var(--sm-muted));
+  background: transparent;
+  white-space: nowrap;
+  transition: color 180ms ease;
+}
+
+.sm-manager .sm-ui-tabs .sm-ui-tab { font-size: 14px; }
+
+.sm-ui-tabs .sm-ui-tab[aria-selected="true"] {
+  background: transparent;
+  color: var(--dsw-alias-label-primary, var(--sm-ink));
+}
+
+@media (hover: hover) {
+  .sm-ui-tabs .sm-ui-tab:hover:enabled { color: var(--dsw-alias-label-primary, var(--sm-ink)); }
+}
+
+.sm-ui-tabs .sm-ui-tab:focus-visible { outline-offset: -2px; }
+
+.sm-ui-scope-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-block-start: 16px;
+}
+
+.sm-ui-scope-filters label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: nowrap;
+  color: var(--sm-muted);
+  font-size: 13px;
+}
+
+.sm-manager .sm-ui-scope-filters .sm-ui-scope-control {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: min(26ch, 100%);
+  min-block-size: 32px;
+  padding-inline: 10px;
+  gap: 6px;
+  justify-content: space-between;
+}
+
+.sm-ui-scope-control svg { flex: none; }
+.sm-manager .sm-ui-scope-control[aria-expanded="true"] { background: var(--sm-hover); }
+.sm-ui-scope-control > span, .sm-ui-menu-scope .sm-ui-menu-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@container sm-library (width < 600px) {
+  .sm-ui-library > .sm-pen-header { align-items: center; }
+  .sm-pen-header [data-part="heading"] { flex-basis: 100%; }
+  .sm-ui-tab-row { order: 1; flex: 0 1 auto; max-inline-size: 100%; }
+  .sm-pen-header [data-part="actions"] { order: 2; flex-shrink: 0; }
+  .sm-pen-header [data-part="actions"] button:not([data-part="add-menu"]) { width: 32px; min-width: 32px; padding-inline: 0; }
+  .sm-pen-header [data-part="actions"] [data-part$="-label"] { display: none; }
+  /* Let the three labels share the space left by the four icon buttons and
+     their gaps; wrap the actions only once both groups reach intrinsic size. */
+  .sm-ui-library .sm-ui-tab-row .sm-ui-tabs { width: clamp(280px, calc(100cqi - 176px), 364px); }
+  .sm-ui-library .sm-ui-tabs .sm-ui-tab { padding-inline: 3px; font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-ui-tabs::before, .sm-ui-tabs .sm-ui-tab { transition: none; }
+}

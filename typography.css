@@ -1,0 +1,173 @@
+/* The native inventory fixes its control metrics and inherits the shell family.
+   The skill document follows the reading preferences for Markdown content. */
+.sm-design.sm-manager,
+.sm-design.sm-flow {
+  --sm-font: var(--dsw-font-family, system-ui, sans-serif);
+  --sm-font-mono: var(--ds-font-family-code, ui-monospace, monospace);
+  --sm-ui-mono: var(--sm-font-mono);
+  font: 400 14px/22px var(--sm-font);
+}
+
+/* Page, section and card headings each have their own size or line height in PluginManagerPage. */
+.sm-design.sm-manager .sm-pen-header [data-part="title"],
+.sm-design.sm-manager .sm-ui-heading {
+  font: 500 20px/28px var(--sm-font);
+}
+
+.sm-manager .sm-ui-list-title {
+  font: 500 14px/22px var(--sm-font);
+}
+
+.sm-manager .sm-pen-row [data-part="title"],
+.sm-manager .sm-ui-subpage h2:not(:where(.sm-document-scroll *)),
+.sm-manager .sm-ui-dir-name strong {
+  font: 500 14px/20px var(--sm-font);
+}
+
+.sm-manager .sm-pen-row [data-part="description"] {
+  font: 400 13px/18px var(--sm-font);
+}
+
+.sm-manager .sm-pen-header [data-part="description"],
+.sm-manager .sm-pen-header button,
+.sm-manager .sm-pen-header :is([data-part="directories-label"], [data-part="refresh-label"], [data-part="add-label"]),
+.sm-manager .sm-ui-subtitle,
+.sm-manager .sm-ui-dir-head .sm-ui-button,
+.sm-manager .sm-ui-warning,
+.sm-manager .sm-ui-menu :is(.sm-ui-menu-item, .sm-ui-menu-label),
+.sm-manager .sm-ui-empty :is(h3, p),
+.sm-manager .sm-ui-no-dirs {
+  font: 400 13px/20px var(--sm-font);
+}
+
+.sm-manager .sm-ui-menu-description,
+.sm-manager :is(.sm-ui-count, .sm-ui-scan-status, .sm-ui-row-source, .sm-ui-state-label, .sm-ui-readonly, .sm-ui-readonly-note),
+.sm-manager .sm-ui-warnings p,
+.sm-manager .sm-ui-form-error {
+  font: 400 12px/18px var(--sm-font);
+}
+
+.sm-manager .sm-ui-count { font-variant-numeric: tabular-nums; }
+
+.sm-manager .sm-ui-tab { font: 400 14px/20px var(--sm-font); }
+.sm-manager .sm-ui-tab[aria-selected="true"] { font-weight: 500; }
+
+.sm-manager .sm-ui-button,
+.sm-manager .sm-ui-search .sm-ui-search-input,
+.sm-manager .sm-ui-detail-copy .sm-ui-subtitle,
+.sm-manager .sm-ui-dialog-head .sm-ui-subtitle,
+.sm-manager .sm-ui-remove-copy,
+.sm-manager .sm-ui-toast,
+.sm-manager .sm-ui-toast .sm-ui-text-action {
+  font: 400 14px/22px var(--sm-font);
+}
+
+.sm-manager .sm-ui-sort,
+.sm-manager .sm-ui-text-action,
+.sm-manager .sm-ui-dir-remove,
+.sm-manager .sm-ui-detail-head .sm-ui-button,
+.sm-manager .sm-ui-location .sm-ui-button {
+  font: 400 12px/18px var(--sm-font);
+}
+
+.sm-manager .sm-ui-back { font: 400 12.5px/normal var(--sm-font); }
+
+/* Detail facts and directory paths share the plugin page's fact and code styles. */
+.sm-manager .sm-ui-location-row :is(dt, dd),
+.sm-manager .sm-ui-dir-table :is(th, td),
+.sm-manager .sm-ui-discovered dt {
+  font: 400 13px/20px var(--sm-font);
+}
+
+.sm-manager .sm-ui-location-row:has(~ .sm-ui-origin) dd,
+.sm-manager .sm-ui-dir-table td.sm-ui-dir-path,
+.sm-manager .sm-ui-discovered dd {
+  font: 400 12px/20px var(--sm-font-mono);
+}
+
+.sm-manager .sm-ui-badge { font: 500 11px/17px var(--sm-font); }
+
+/* Directory dialogs and all four add-skill flows share the host Modal and Button roles. */
+.sm-manager .sm-ui-dialog-head h2,
+.sm-design.sm-flow .smf-head h2 {
+  font: 500 16px/24px var(--sm-font);
+}
+
+.sm-design.sm-flow :is(.smf-subtitle, .smf-btn) {
+  font: 400 14px/22px var(--sm-font);
+}
+
+.sm-manager .sm-ui-field-label,
+.sm-manager .sm-ui-input,
+.sm-design.sm-flow :is(.smf-label, .smf-field, .smf-brief) {
+  font: 400 13px/normal var(--sm-font);
+}
+
+.sm-design.sm-flow .smf-empty,
+.sm-design.sm-flow .smf-facts :is(dt, dd, .smf-fact-name) {
+  font: 400 13px/20px var(--sm-font);
+}
+
+.sm-manager .sm-ui-path-input,
+.sm-design.sm-flow .smf-field.smf-mono {
+  font-family: var(--sm-font-mono);
+  font-size: 13px;
+  line-height: normal;
+}
+
+.sm-design.sm-flow :is(.smf-section-heading, .smf-scope-row) .smf-label,
+.sm-design.sm-flow .smf-tree-label,
+.sm-design.sm-flow .smf-drop-title {
+  font: 500 14px/20px var(--sm-font);
+}
+
+.sm-design.sm-flow .smf-item-name,
+.sm-design.sm-flow .smf-formats dt,
+.sm-design.sm-flow .smf-segment {
+  font: 500 13px/20px var(--sm-font);
+}
+
+.sm-design.sm-flow .smf-item-detail,
+.sm-design.sm-flow .smf-formats dd {
+  font: 400 12px/20px var(--sm-font);
+}
+
+.sm-design.sm-flow .smf-mono,
+.sm-design.sm-flow .smf-item-detail.smf-mono,
+.sm-design.sm-flow .smf-save-note .smf-mono,
+.sm-design.sm-flow .smf-alert .smf-conflict-path,
+.sm-manager .sm-ui-remove-target span {
+  font: 400 12px/18px var(--sm-font-mono);
+}
+
+.sm-design.sm-flow .smf-source-card .smf-item-name,
+.sm-manager .sm-ui-remove-target strong {
+  font: 600 15px/22px var(--sm-font);
+}
+
+.sm-design.sm-flow .smf-small,
+.sm-design.sm-flow :is(.smf-hint, .smf-inline-error, .smf-count, .smf-save-note, .smf-list-warnings) {
+  font: 400 12px/18px var(--sm-font);
+}
+
+.sm-design.sm-flow .smf-status-tag { font: 500 10px/1 var(--sm-font); }
+.sm-design.sm-flow :is(.smf-link-btn, .smf-external) { font: 400 12.5px/normal var(--sm-font); }
+.sm-design.sm-flow .smf-alert strong { font: 600 13px/20px var(--sm-font); }
+.sm-design.sm-flow .smf-alert p { font: 400 12.5px/18px var(--sm-font); }
+
+/* The running or failed operation is the wizard's status heading inside the modal. */
+.sm-design.sm-flow[data-view="working"] .smf-loading-text,
+.sm-design.sm-flow[data-view="error"] .smf-alert strong {
+  font: 600 18px/26px var(--sm-font);
+}
+
+.sm-design.sm-flow[data-view="error"] .smf-alert p { font: 400 13px/20px var(--sm-font); }
+.sm-design.sm-flow:is([data-view="working"], [data-view="error"]) .smf-footer .smf-btn {
+  font: 400 12px/18px var(--sm-font);
+}
+
+@media (pointer: coarse) {
+  .sm-manager .sm-ui-search .sm-ui-search-input,
+  .sm-manager .sm-ui-input,
+  .sm-design.sm-flow :is(.smf-field, .smf-field.smf-mono, .smf-brief) { font-size: 16px; }
+}
