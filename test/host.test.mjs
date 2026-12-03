@@ -28,7 +28,7 @@ async function setup(t) {
       if (service === 'agentPresets') return { list: async () => [{ id: 'standard' }, { id: 'cordis' }] }
     },
     workingDirectory: { get: () => assert.fail('Owner management must never read a Session cwd'), defaultDirectory: temp },
-    workspaceRegistry: { get: id => [workspace, other].find(w => w.id === id) },
+    workspaceRegistry: { get: id => [workspace, other].find(w => w.id === id), list: () => [workspace, other] },
     sessionController: {
       canOpenWorkspacePath: () => true,
       workspaceDesktop: () => ({ fileManager: 'finder', available: true }),
@@ -37,7 +37,7 @@ async function setup(t) {
   }
   const registered = []
   const library = {
-    async list(cwd, selection) { return { cwd, presetId: selection.presetId } },
+    async list(cwd, { presetId, global }) { return { cwd, presetId, global } },
     async targets() { return [target, personal] },
     async imported(cwd, receipt, enabled, selection) { registered.push({ cwd, receipt, enabled, selection }) },
   }
@@ -66,16 +66,37 @@ test('owner authentication precedes dispatch and working directories are resolve
   const foreign = { ...owner('guest'), principal: { kind: 'guest' } }
   assert.equal((await h.call('list', null, foreign)).error.code, 'FORBIDDEN')
   assert.equal((await h.call('setEnabled', {})).error.code, 'INVALID_INPUT')
-  assert.deepEqual(await h.value('list', { sessionId: 'active', cwd: '/forged' }), { cwd: h.temp, presetId: null })
-  assert.deepEqual(await h.value('list', { sessionId: 'cold', cwd: '/forged' }), { cwd: h.temp, presetId: null })
-  assert.deepEqual(await h.value('list', { presetId: 'cordis', agentPreset: 'standard' }), { cwd: h.temp, presetId: 'cordis' })
-  assert.equal((await h.value('list', { workspaceId: 'workspace' })).cwd, h.workspace.path)
+  assert.deepEqual(await h.value('list', { sessionId: 'active', cwd: '/forged' }), { cwd: h.temp, presetId: null, global: true })
+  assert.deepEqual(await h.value('list', { sessionId: 'cold', cwd: '/forged' }), { cwd: h.temp, presetId: null, global: true })
+  assert.deepEqual(await h.value('list', { presetId: 'cordis', agentPreset: 'standard' }), { cwd: h.temp, presetId: 'cordis', global: true })
+  assert.deepEqual(await h.value('list', { workspaceId: 'workspace', global: true }), { cwd: h.workspace.path, presetId: null, global: false })
   assert.equal((await h.value('list', { cwd: '/forged' })).cwd, h.temp)
   assert.equal((await h.call('list', { workspaceId: 'removed' })).error.code, 'WORKSPACE_NOT_FOUND')
   assert.equal((await h.value('list', { sessionId: 'active', workspaceId: 'another' })).cwd, h.other.path)
   assert.equal((await h.value('list', { sessionId: 'removed', workspaceId: 'workspace' })).cwd, h.workspace.path)
   assert.equal((await h.call('list', { presetId: 'removed' })).error.code, 'PRESET_NOT_FOUND')
   assert.equal((await h.call('constructor', {})).error.code, 'UNKNOWN_OPERATION')
+})
+
+test('workspace marks use the owner registry independently of the selected mode and caller paths', async t => {
+  const h = await setup(t)
+  const dir = path.join(h.other.path, '.agents', 'skills')
+  await mkdir(dir, { recursive: true })
+  await writeFile(path.join(dir, 'sample.md'), markdown)
+  const guest = { ...owner('guest'), principal: { kind: 'guest' } }
+  assert.equal((await h.call('workspacesWithSkills', {}, guest)).error.code, 'FORBIDDEN')
+  assert.deepEqual(await h.value('workspacesWithSkills', { workspaceId: h.workspace.id, presetId: 'gone', path: h.temp }), [h.other.id])
+})
+
+test('automatic project import discovery uses the explicitly selected workspace', async t => {
+  const h = await setup(t)
+  const dir = path.join(h.workspace.path, '.claude', 'skills')
+  await mkdir(dir, { recursive: true })
+  await writeFile(path.join(dir, 'sample.md'), markdown)
+  const source = { type: 'tool', tool: 'claude', scope: 'project' }
+  assert.equal((await h.call('candidates', { ...source, cwd: h.workspace.path })).error.code, 'WORKSPACE_REQUIRED')
+  const { items } = await h.value('candidates', { ...source, workspaceId: h.workspace.id })
+  assert.deepEqual(items.map(item => item.name), ['sample'])
 })
 
 test('creator drafts use the validated workspace and compatible preset without choosing an install target', async t => {
@@ -430,16 +451,21 @@ test('installed Connection and filesystem registry import, toggle and read singl
   const agentsHome = path.join(temp, 'agents')
   await Promise.all([cwd, bundledSkillDir, agentsHome].map(directory => mkdir(directory)))
   await writeFile(path.join(cwd, '.git'), 'test marker\n')
+  const projectSkills = path.join(cwd, '.agents', 'skills')
+  await mkdir(projectSkills, { recursive: true })
+  await writeFile(path.join(projectSkills, 'project-only.md'), markdown.replace('name: sample', 'name: project-only'))
   const root = new Context()
   t.after(async () => {
     await root.fiber.dispose()
     await rm(temp, { recursive: true, force: true })
   })
   const routes = new Map()
+  const workspaces = [{ id: 'project', path: cwd }, { id: 'empty', path: agentsHome }]
   const fixtures = {
     webServer: { register(route) { routes.set(route.path, route); return () => routes.delete(route.path) } },
     agents: { get: () => assert.fail('Owner management must never look up Agents') }, workingDirectory: { defaultDirectory: cwd },
-    workspaceRegistry: { list: () => [] }, sessionController: { canOpenWorkspacePath: () => false },
+    workspaceRegistry: { list: () => workspaces, get: id => workspaces.find(workspace => workspace.id === id) },
+    sessionController: { canOpenWorkspacePath: () => false },
     tools: { register: () => () => {} },
   }
   for (const [key, service] of Object.entries(fixtures)) { root.provide(key); root.set(key, service) }
@@ -475,7 +501,13 @@ test('installed Connection and filesystem registry import, toggle and read singl
   const guest = root.connection.createPeer({ principal: { kind: 'guest' } })
   assert.equal((await rpc('list', {}, guest)).error.code, 'FORBIDDEN')
   assert.equal((await rpc('prepareCreator', {}, guest)).error.code, 'FORBIDDEN')
-  const [creatorSkill] = (await value('list')).items
+  assert.deepEqual(await value('workspacesWithSkills'), ['project'])
+  const globalView = await value('list')
+  assert.equal(globalView.items.some(item => item.name === 'project-only'), false)
+  const projectView = await value('list', { workspaceId: 'project' })
+  assert.equal(projectView.items.find(item => item.name === 'project-only')?.source, 'project-agents')
+  assert.ok(projectView.items.some(item => item.name === 'skill-creator'))
+  const [creatorSkill] = globalView.items
   assert.equal(creatorSkill.name, 'skill-creator')
   assert.equal(creatorSkill.category, 'provided')
   assert.equal(creatorSkill.canRemove, false)

@@ -14,7 +14,6 @@
   // client-bridge.mjs
   var channel = "/dsh-skill-manager";
   var mib = 1024 * 1024;
-  var creatorDraft = "/skill-creator 帮我创建一个技能，需求是：";
   function failure(code, message, details = {}) {
     return Object.assign(new Error(message), { code, details });
   }
@@ -144,6 +143,7 @@
     const context = {};
     if (selection.workspaceId) context.workspaceId = selection.workspaceId;
     if (selection.presetId) context.presetId = selection.presetId;
+    const creatorDraft = selection.workspaceId ? "/skill-creator 帮我创建一个技能，需求是：" : "/skill-creator 帮我在 DSH 个人技能目录创建一个可跨工作区使用的全局技能，需求是：";
     const uploads = /* @__PURE__ */ new Set();
     const previews = /* @__PURE__ */ new Set();
     const committing = /* @__PURE__ */ new Set();
@@ -250,6 +250,7 @@
     }
     return {
       list: () => call("list"),
+      workspacesWithSkills: () => call("workspacesWithSkills"),
       refresh: () => call("refresh"),
       detail: (id) => call("detail", { id }),
       packageEntries: (id, path = "", offset = 0) => call("packageEntries", { id, path, offset }),
@@ -981,14 +982,14 @@
   }
 
   // skill-state.mjs
-  var AGENT_FILTERS = [
-    { value: "all", label: "全部" },
-    { value: "on", label: "Agent 可调用" },
-    { value: "off", label: "Agent 不可调用" }
+  var INVOCATION_FILTERS = [
+    { value: "all", label: "全部", hint: "显示当前范围内的所有技能。" },
+    { value: "canAuto", label: "自动", hint: "Agent 可以按需调用这些技能。" },
+    { value: "canManual", label: "手动", hint: "你可以在对话中用斜杠命令调用这些技能。" }
   ];
   var channels = { both: "自动＋手动", model: "仅自动", manual: "仅手动", none: "不可调用" };
   var SKILL_STATE_FILTERS = [
-    ...AGENT_FILTERS,
+    ...INVOCATION_FILTERS,
     ...Object.entries(channels).map(([value, label]) => ({ value, label, group: "channels" })),
     { value: "package", label: "包内引用", group: "reference" },
     { value: "excluded", label: "模式限制", group: "reason" },
@@ -1110,8 +1111,8 @@
     const members = groupMembers(entry);
     if (members && entry.pkg?.enabled !== false) return members.some((member) => matchesSkillState(member, filter));
     const state = skillState(entry);
-    if (filter === "on") return state.model;
-    if (filter === "off") return !state.model;
+    if (filter === "canAuto") return state.model;
+    if (filter === "canManual") return state.user;
     if (filter === "none") return !state.model && !state.user;
     if (filter === "package") return state.referenced;
     if (entry.modeStates?.length && ["both", "model", "manual", "excluded", "noTool", "shadowed", "unavailable"].includes(filter)) {
@@ -1122,7 +1123,17 @@
 
   // mode-view.mjs
   function workspaceProjection({ items }) {
-    const workspaces = items.map(({ workspaceId, title, path }) => ({ id: workspaceId, name: title || path }));
+    const labels = /* @__PURE__ */ new Set(["全局技能"]);
+    const duplicates = /* @__PURE__ */ new Set();
+    for (const { title, path } of items) {
+      const label = title || path;
+      if (labels.has(label)) duplicates.add(label);
+      labels.add(label);
+    }
+    const workspaces = items.map(({ workspaceId, title, path }) => ({
+      id: workspaceId,
+      name: duplicates.has(title) && title !== path ? `${title} · ${path}` : title || path
+    }));
     return JSON.stringify(workspaces.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)));
   }
   function modeChoices(modes, selected) {
@@ -1131,11 +1142,25 @@
     if (selected && !choices.has(selected)) choices.set(selected, modeName({ id: selected }));
     return choices;
   }
+  function workspaceChoices(workspaces) {
+    return new Map([["", "全局技能"], ...workspaces.map(({ id, name: name2 }) => [id, name2])]);
+  }
+  function scopeMenuEntries(choices, selected, workspacesWithSkills) {
+    return Array.from(choices, ([id, label], index) => {
+      const entry = { action: id, label, checked: id === selected };
+      if (workspacesWithSkills && id) {
+        if (index === 1) entry.separatorBefore = true;
+        entry.projectSkills = workspacesWithSkills.has(id);
+      }
+      return entry;
+    });
+  }
   function createScopeFilters(doc, { workspaceId, presetId, workspaces, onChange, menuTrigger, openMenu }) {
     const node = doc.createElement("div");
     node.className = "sm-ui-scope-filters";
     let changing = false;
-    function field(text3, key, selected, initialChoices, choose) {
+    let workspacesWithSkills = /* @__PURE__ */ new Set();
+    function field(text3, key, selected, initialChoices, choose, isWorkspace = false) {
       const label = doc.createElement("label");
       const trigger = doc.createElement("button");
       const value = doc.createElement("span");
@@ -1145,10 +1170,10 @@
       trigger.append(value, controlIcon("chevron-down", 13));
       label.append(text3, trigger);
       node.append(label);
-      let choices;
+      let choices, updateOpenMenu;
+      const entries = () => scopeMenuEntries(choices, selected, isWorkspace ? workspacesWithSkills : void 0);
       menuTrigger(trigger, text3, (first) => {
-        const entries = Array.from(choices, ([id, name2]) => ({ action: id, label: name2, checked: id === selected }));
-        openMenu(trigger, "scope", entries, (id) => choose(id, key), first);
+        updateOpenMenu = openMenu(trigger, "scope", entries(), (id) => choose(id, key), first);
       });
       function setChoices(next) {
         choices = next;
@@ -1158,15 +1183,15 @@
         trigger.disabled = changing || choices.size < 2;
       }
       setChoices(initialChoices);
-      return { trigger, setChoices };
+      return { trigger, setChoices, updateMenu: () => updateOpenMenu?.(entries()) };
     }
-    const workspaceChoices = new Map([["", "默认工作目录"], ...workspaces.map(({ id, name: name2 }) => [id, name2])]);
     const workspace = field(
       "工作区",
       "management-workspace",
       workspaceId,
-      workspaceChoices,
-      (id, focus) => selectScope({ workspaceId: id, presetId, focus })
+      workspaceChoices(workspaces),
+      (id, focus) => selectScope({ workspaceId: id, presetId, focus }),
+      true
     );
     const mode = field(
       "模式",
@@ -1185,6 +1210,13 @@
     let previousModes;
     return {
       node,
+      showAllModes() {
+        selectScope({ workspaceId, presetId: "", focus: "management-mode" });
+      },
+      setWorkspacesWithSkills(ids) {
+        workspacesWithSkills = new Set(ids);
+        workspace.updateMenu();
+      },
       setModes(modes) {
         if (modes === previousModes) return;
         previousModes = modes;
@@ -1338,6 +1370,7 @@
 .sm-ui-rows { display: grid; gap: var(--sm-row-gap); margin-block-start: 13px; }
 .sm-ui-rows:empty { display: none; }
 .sm-ui-library-groups { display: grid; gap: 32px; margin-block-start: 16px; }
+.sm-ui-project-filter-hint { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-block-start: 16px; color: var(--sm-muted); font-size: 13px; overflow-wrap: anywhere; }
 .sm-ui-library-groups:not(:has(> :not([hidden]))) { display: none; }
 .sm-ui-group-head { display: flex; align-items: center; gap: 8px; }
 .sm-ui-group-title { margin: 0; color: var(--sm-ink); font: 500 14px/22px var(--sm-font); }
@@ -1988,6 +2021,15 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.sm-ui-menu-scope .sm-ui-menu-item > svg,
+.sm-ui-menu-scope .sm-ui-menu-project-mark { flex: none; }
+
+.sm-ui-menu-scope .sm-ui-menu-project-mark {
+  color: var(--dsw-alias-label-secondary, var(--sm-muted));
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 @container sm-library (width < 600px) {
@@ -3020,7 +3062,7 @@
     if (result.familyRoot) summary += `。保存到 ${result.familyRoot}`;
     return { name: name2, members, summary };
   }
-  function openFlow(container, api, { kind }, onChanged) {
+  function openFlow(container, api, { kind, hasWorkspace = true }, onChanged) {
     const prefix = `skill-flow-${++dialogSequence}`;
     const opener = document.activeElement;
     const dialog = el("dialog", "sm-flow sm-design");
@@ -3354,30 +3396,33 @@
     }
     function toolPage() {
       const personal = scope === "user";
-      const { body, footer } = layout("tool", text("sm-r5-346", "从其他工具导入"), personal ? text("sm-r5-347", "选择一个工具目录，查看其中的技能。") : text("sm-r5-389", "以下路径均相对于当前项目根目录。"));
-      const row = el("div", "smf-scope-row");
-      const title = text("sm-r5-338", "目录范围");
-      row.append(el("span", "smf-label", title));
-      const scopes = el("div", "smf-segments");
-      scopes.setAttribute("role", "radiogroup");
-      scopes.setAttribute("aria-label", title);
-      for (const [value, label, iconName] of [["user", text("sm-r5-333", "个人目录"), "house"], ["project", text("sm-r5-336", "当前项目"), "folder"]]) {
-        const segment = el("label", "smf-segment");
-        const radio = el("input", "smf-visually-hidden");
-        radio.type = "radio";
-        radio.name = `${prefix}-scope`;
-        radio.value = value;
-        radio.checked = value === scope;
-        radio.addEventListener("change", () => {
-          scope = value;
-          toolPage();
-          dialog.querySelector(`input[name="${prefix}-scope"]:checked`)?.focus();
-        });
-        segment.append(radio, glyph(iconName, 15), el("span", "", label));
-        scopes.append(segment);
+      const description = personal ? "选择一个工具，查看它的个人技能目录。" : text("sm-r5-389", "以下路径均相对于当前项目根目录。");
+      const { body, footer } = layout("tool", text("sm-r5-346", "从其他工具导入"), description);
+      if (hasWorkspace) {
+        const row = el("div", "smf-scope-row");
+        const title = text("sm-r5-338", "目录范围");
+        row.append(el("span", "smf-label", title));
+        const scopes = el("div", "smf-segments");
+        scopes.setAttribute("role", "radiogroup");
+        scopes.setAttribute("aria-label", title);
+        for (const [value, label, iconName] of [["user", text("sm-r5-333", "个人目录"), "house"], ["project", text("sm-r5-336", "当前项目"), "folder"]]) {
+          const segment = el("label", "smf-segment");
+          const radio = el("input", "smf-visually-hidden");
+          radio.type = "radio";
+          radio.name = `${prefix}-scope`;
+          radio.value = value;
+          radio.checked = value === scope;
+          radio.addEventListener("change", () => {
+            scope = value;
+            toolPage();
+            dialog.querySelector(`input[name="${prefix}-scope"]:checked`)?.focus();
+          });
+          segment.append(radio, glyph(iconName, 15), el("span", "", label));
+          scopes.append(segment);
+        }
+        row.append(scopes);
+        body.append(row);
       }
-      row.append(scopes);
-      body.append(row);
       const list = el("div", "smf-choice-list");
       list.setAttribute("role", "radiogroup");
       list.setAttribute("aria-label", "工具来源");
@@ -4115,6 +4160,10 @@ ${item.description || ""}`.toLowerCase().includes(needle);
   // inventory.mjs
   var byName = new Intl.Collator("zh-CN", { numeric: true, sensitivity: "base" });
   var normalized = (value) => String(value || "").normalize("NFKC").toLocaleLowerCase();
+  function isProjectEntry(entry) {
+    if (entry.kind === "package") return entry.hasProjectSkills === true;
+    return entry.source === "project-dsh" || entry.source === "project-agents";
+  }
   function builtinPreview(cards, searching) {
     if (searching || cards.length <= 6) return cards;
     return cards.slice(0, 6);
@@ -4122,6 +4171,21 @@ ${item.description || ""}`.toLowerCase().includes(needle);
   function timestamp(value) {
     const time = typeof value === "number" ? value : Date.parse(value);
     return Number.isFinite(time) ? time : -Infinity;
+  }
+  function isEnabled(item) {
+    return item.enabled === true && item.effective !== false;
+  }
+  function sortInventory(items, sort = "updated") {
+    return items.sort((a, b) => {
+      if (sort === "updated") {
+        const enabledFirst = Number(isEnabled(b)) - Number(isEnabled(a));
+        if (enabledFirst) return enabledFirst;
+        const newestFirst = timestamp(b.updatedAt) - timestamp(a.updatedAt);
+        if (newestFirst) return newestFirst;
+      }
+      const comparison = byName.compare(a.name, b.name);
+      return sort === "za" ? -comparison : comparison;
+    });
   }
   function indexInventory(items) {
     const packages = /* @__PURE__ */ new Map();
@@ -4164,6 +4228,8 @@ ${item.description || ""}`).includes(keyword)) continue;
           members: bundle.members,
           total: bundle.members.length,
           matched: 0,
+          hasProjectSkills: false,
+          enabled: pkg.enabled ?? bundle.members.some(isEnabled),
           initialQuery: matchesPackage ? "" : query.trim(),
           initialFilter: filter,
           updatedAt: -Infinity
@@ -4172,17 +4238,10 @@ ${item.description || ""}`).includes(keyword)) continue;
         cards.push(card);
       }
       card.matched++;
+      if (isProjectEntry(item)) card.hasProjectSkills = true;
       card.updatedAt = Math.max(card.updatedAt, timestamp(item.updatedAt));
     }
-    cards.sort((a, b) => {
-      if (sort === "updated") {
-        const difference = timestamp(b.updatedAt) - timestamp(a.updatedAt);
-        if (difference) return difference;
-      }
-      const comparison = byName.compare(a.name, b.name);
-      return sort === "za" ? -comparison : comparison;
-    });
-    return { cards, skillCount, packageCount: packageCards.size };
+    return { cards: sortInventory(cards, sort), skillCount, packageCount: packageCards.size };
   }
 
   // file-view.mjs
@@ -4549,19 +4608,19 @@ ${item.description || ""}`).includes(keyword)) continue;
 
   // invocation-hint.mjs
   var hintCount = 0;
-  function appendInvocationHint(row, open, label, control) {
-    const hint = row.ownerDocument.createElement("span");
+  function appendInvocationHint(container, anchor, { open, control } = {}) {
+    const hint = container.ownerDocument.createElement("span");
     hint.id = `sm-invocation-hint-${++hintCount}`;
     hint.className = "sm-ui-invocation-hint";
     hint.setAttribute("role", "tooltip");
     hint.hidden = true;
     if (hint.showPopover) hint.popover = "manual";
-    for (const trigger of [open, label, control]) {
+    for (const trigger of [anchor, open, control]) {
       if (!trigger) continue;
       trigger.dataset.smInvocation = trigger === open ? "focus" : "hover";
       trigger.setAttribute("aria-describedby", hint.id);
     }
-    row.append(hint);
+    container.append(hint);
     return hint;
   }
   function attachInvocationHints(root, signal) {
@@ -4880,7 +4939,7 @@ ${item.description || ""}`).includes(keyword)) continue;
       copy.append(name2, desc);
       open.append(glyph2, copy, state, rightArrow());
       row.append(open);
-      const hint = appendInvocationHint(row, open, state);
+      const hint = appendInvocationHint(row, state, { open });
       return { row, open, glyph: glyph2, name: name2, desc, state, hint };
     }
     function rightArrow() {
@@ -4891,6 +4950,7 @@ ${item.description || ""}`).includes(keyword)) continue;
     function renderMembers() {
       const word = normalize(search.value);
       const visible = members.filter((member) => matchesSkillState(member, selectedFilter) && matchesMember(member, word));
+      const mixedSources = members.some(isProjectEntry) && members.some((member) => !isProjectEntry(member));
       filterLabel.textContent = SKILL_STATE_FILTERS.find(({ value }) => value === selectedFilter).label;
       filter.setAttribute("aria-label", `包内技能调用状态 · ${filterLabel.textContent}`);
       clear.hidden = !search.value;
@@ -4914,7 +4974,7 @@ ${item.description || ""}`).includes(keyword)) continue;
         if (parts.desc.textContent !== desc) parts.desc.textContent = desc;
         parts.desc.hidden = !desc;
         const state = skillState(member, mode);
-        const labels = state.labels.join(" · ");
+        const labels = mixedSources && isProjectEntry(member) ? ["项目技能", ...state.labels].join(" · ") : state.labels.join(" · ");
         if (parts.state.textContent !== labels) parts.state.textContent = labels;
         if (parts.hint.textContent !== state.detail) parts.hint.textContent = state.detail;
         parts.row.dataset.state = state.key;
@@ -4977,7 +5037,7 @@ ${item.description || ""}`).includes(keyword)) continue;
       const entering = fresh || root.hidden || root.parentNode !== container;
       if (fresh) files.hide();
       pkg = nextPackage;
-      members = nextMembers || [];
+      members = sortInventory([...nextMembers ?? []], options.sort);
       mode = options.mode;
       if (fresh) {
         gateError.textContent = "";
@@ -5140,6 +5200,7 @@ ${item.description || ""}`).includes(keyword)) continue;
 
   // ui.mjs
   var text2 = designText;
+  var sortOptions = designMenus.sort.map((entry) => entry.action === "updated" ? { ...entry, label: "默认排序" } : entry);
   var sourceNames = new Map(Object.entries({
     "project-dsh": "项目 DSH 目录",
     "project-agents": "项目共享目录",
@@ -5196,6 +5257,7 @@ ${item.description || ""}`).includes(keyword)) continue;
     let itemsById = /* @__PURE__ */ new Map();
     let packagesById = /* @__PURE__ */ new Map();
     let directoriesById = /* @__PURE__ */ new Map();
+    let projectSkills = [];
     const duplicateNames = /* @__PURE__ */ new Set();
     let hasLoaded = false;
     let scanning = false;
@@ -5203,7 +5265,7 @@ ${item.description || ""}`).includes(keyword)) continue;
     let readError = "";
     let route = "list";
     let query = management?.preferences.query ?? "";
-    let filter = management?.preferences.filter ?? "all";
+    let filter = INVOCATION_FILTERS.find((option) => option.value === management?.preferences.filter)?.value ?? "all";
     let sort = management?.preferences.sort ?? "updated";
     let activeMenu = null;
     let directoryDialog = null;
@@ -5234,6 +5296,7 @@ ${item.description || ""}`).includes(keyword)) continue;
     let returnKey = "";
     let disposed = false;
     let queue = Promise.resolve();
+    let workspaceSkillsVersion = 0;
     function el2(tag, className, content) {
       const node = doc.createElement(tag);
       if (className) node.className = className;
@@ -5412,6 +5475,7 @@ ${item.description || ""}`).includes(keyword)) continue;
       const node = el2("div", `sm-ui-menu sm-ui-menu-${kind}`);
       const events = new AbortController();
       const enabled = [];
+      const projectMarks = /* @__PURE__ */ new Map();
       node.id = `${prefix}-menu`;
       node.dataset.menuMaterial = "translucent";
       node.setAttribute("role", "menu");
@@ -5436,6 +5500,12 @@ ${item.description || ""}`).includes(keyword)) continue;
         lines.append(el2("span", "sm-ui-menu-label", entry.label));
         if (entry.description) lines.append(el2("span", "sm-ui-menu-description", entry.description));
         choice.append(lines);
+        if (typeof entry.projectSkills === "boolean") {
+          const mark = el2("span", "sm-ui-menu-project-mark", "项目技能");
+          mark.hidden = !entry.projectSkills;
+          projectMarks.set(entry.action, mark);
+          choice.append(mark);
+        }
         if (typeof checked === "boolean") {
           choice.setAttribute("aria-checked", String(checked));
           if (checked) choice.append(controlIcon("check", 14));
@@ -5505,6 +5575,16 @@ ${item.description || ""}`).includes(keyword)) continue;
           enabled[next]?.focus();
         }
       });
+      if (!projectMarks.size) return;
+      void refreshWorkspaceSkills();
+      return (updated) => {
+        if (activeMenu?.node !== node) return;
+        for (const { action, projectSkills: projectSkills2 } of updated) {
+          const mark = projectMarks.get(action);
+          if (mark) mark.hidden = !projectSkills2;
+        }
+        positionMenu();
+      };
     }
     function menuTrigger(node, label, open) {
       labelButton(node, label);
@@ -5529,6 +5609,7 @@ ${item.description || ""}`).includes(keyword)) continue;
       if (disposed) return;
       if (!hasSnapshot(value)) throw new Error("技能管理器未收到有效的技能列表。");
       snapshot2 = value;
+      projectSkills = value.items.filter(isProjectEntry);
       if (management && Array.isArray(value.modes)) management.preferences.modes = value.modes;
       itemsById = new Map(value.items.map((item) => [item.id, item]));
       packagesById = indexInventory(value.items);
@@ -5549,10 +5630,25 @@ ${item.description || ""}`).includes(keyword)) continue;
       if (disposed) return;
       adopt(hasSnapshot(value) ? value : await api.list());
     }
+    async function refreshWorkspaceSkills() {
+      if (disposed || !management?.workspaces.length || !api.workspacesWithSkills) return;
+      const version = ++workspaceSkillsVersion;
+      try {
+        const ids = await api.workspacesWithSkills();
+        if (!disposed && version === workspaceSkillsVersion && Array.isArray(ids)) {
+          const wasMarked = management.preferences.workspacesWithSkills?.includes(management.workspaceId) ?? false;
+          management.preferences.workspacesWithSkills = ids;
+          scopeFilters.setWorkspacesWithSkills(ids);
+          if (management.presetId && route === "list" && wasMarked !== ids.includes(management.workspaceId)) renderList();
+        }
+      } catch {
+      }
+    }
     async function removalWrite(write) {
       try {
         return await ordered(async () => {
           const result = await write();
+          void refreshWorkspaceSkills();
           try {
             await reconcile(result.snapshot);
           } catch (error) {
@@ -5561,7 +5657,10 @@ ${item.description || ""}`).includes(keyword)) continue;
           return result.receipt;
         });
       } catch (error) {
-        if (!disposed && ["CONNECTION_FAILED", "RECOVERY_REQUIRED", "SNAPSHOT_FAILED", "TARGET_CHANGED", "REMOVAL_NOT_ALLOWED"].includes(error?.code)) void load();
+        if (!disposed && ["CONNECTION_FAILED", "RECOVERY_REQUIRED", "SNAPSHOT_FAILED", "TARGET_CHANGED", "REMOVAL_NOT_ALLOWED"].includes(error?.code)) {
+          void load();
+          void refreshWorkspaceSkills();
+        }
         throw error;
       }
     }
@@ -5634,13 +5733,16 @@ ${item.description || ""}`).includes(keyword)) continue;
       } catch (error) {
         reportReadError(error);
       } finally {
-        if (scan) scanning = false;
-        else reading = false;
+        if (scan) {
+          scanning = false;
+          void refreshWorkspaceSkills();
+        } else reading = false;
         if (!disposed) renderCurrent();
       }
     }
     async function imported(message) {
       if (disposed) return;
+      void refreshWorkspaceSkills();
       try {
         await ordered(async () => adopt(await api.list()));
       } catch (error) {
@@ -5668,7 +5770,7 @@ ${item.description || ""}`).includes(keyword)) continue;
         return;
       }
       try {
-        flow = openFlow(root, api, { kind }, imported);
+        flow = openFlow(root, api, { kind, hasWorkspace: !management || Boolean(management.workspaceId) }, imported);
       } catch (error) {
         notify(errorText(error), { error: true });
       }
@@ -5735,7 +5837,7 @@ ${item.description || ""}`).includes(keyword)) continue;
     menuTrigger(addMenuButton, "选择添加技能的方式", (first) => openMenu(addMenuButton, "add", designMenus.add, startFlow, first));
     const tabs = el2("div", "sm-ui-tabs");
     tabs.setAttribute("role", "tablist");
-    tabs.setAttribute("aria-label", "Agent 调用状态");
+    tabs.setAttribute("aria-label", "技能调用方式");
     const tabRow = el2("div", "sm-ui-tab-row");
     tabRow.append(tabs);
     header.append(tabRow);
@@ -5744,18 +5846,19 @@ ${item.description || ""}`).includes(keyword)) continue;
       renderList();
       if (focus) tabButtons.get(next).focus();
     }
-    const tabButtons = new Map(AGENT_FILTERS.map(({ value, label }, i) => {
+    const tabButtons = new Map(INVOCATION_FILTERS.map(({ value, label, hint }, i) => {
       const tab = button2(label, "sm-ui-tab", () => setFilter(value));
       tab.id = `${prefix}-tab-${value}`;
       tab.setAttribute("role", "tab");
       tab.setAttribute("aria-controls", `${prefix}-results`);
+      appendInvocationHint(root, tab).textContent = hint;
       tab.addEventListener("keydown", (event) => {
-        const count2 = AGENT_FILTERS.length;
+        const count2 = INVOCATION_FILTERS.length;
         const next = { ArrowLeft: (i - 1 + count2) % count2, ArrowRight: (i + 1) % count2, Home: 0, End: count2 - 1 }[event.key];
         if (next !== void 0) {
           event.preventDefault();
           event.stopPropagation();
-          setFilter(AGENT_FILTERS[next].value, true);
+          setFilter(INVOCATION_FILTERS[next].value, true);
         }
       });
       tabs.append(tab);
@@ -5794,7 +5897,7 @@ ${item.description || ""}`).includes(keyword)) continue;
     const progress = el2("span", "sm-ui-scan-status");
     progress.setAttribute("role", "status");
     const sortButton = remember(button2("", "sm-ui-sort"), "sort");
-    menuTrigger(sortButton, "排序方式", (first) => openMenu(sortButton, "sort", designMenus.sort, (value) => {
+    menuTrigger(sortButton, "排序方式", (first) => openMenu(sortButton, "sort", sortOptions, (value) => {
       sort = value;
       renderList();
     }, first));
@@ -5807,7 +5910,11 @@ ${item.description || ""}`).includes(keyword)) continue;
     const listStatus = el2("div", "sm-ui-list-status");
     const list = el2("div", "sm-ui-library-groups");
     const groups = /* @__PURE__ */ new Map();
-    for (const [category, name2] of categoryNames) {
+    const groupNames = management?.workspaceId ? new Map([["project", "项目技能"], ...categoryNames]) : categoryNames;
+    function listGroup(entry) {
+      return management?.workspaceId && isProjectEntry(entry) ? "project" : categoryOf(entry);
+    }
+    for (const [category, name2] of groupNames) {
       const section = el2("section", "sm-ui-skill-group");
       const head = el2("div", "sm-ui-group-head");
       const title = el2("h3", "sm-ui-group-title", name2);
@@ -5833,7 +5940,17 @@ ${item.description || ""}`).includes(keyword)) continue;
       groups.set(category, { section, quantity, entries, more });
     }
     const empty = el2("div", "sm-ui-empty");
-    results.append(summary, listStatus, list, empty);
+    const projectHint = el2("div", "sm-ui-project-filter-hint");
+    projectHint.hidden = true;
+    const projectHintText = el2("span");
+    const revealProject = button2("", "sm-ui-text-action", () => {
+      if (!projectSkills.length) return scopeFilters.showAllModes();
+      query = "";
+      search.value = "";
+      setFilter("all", true);
+    });
+    projectHint.append(projectHintText, revealProject);
+    results.append(summary, listStatus, projectHint, list, empty);
     const scopeFilters = management && createScopeFilters(doc, {
       ...management,
       menuTrigger,
@@ -5843,7 +5960,10 @@ ${item.description || ""}`).includes(keyword)) continue;
       }
     });
     listPane.append(header);
-    if (scopeFilters) listPane.append(scopeFilters.node);
+    if (scopeFilters) {
+      scopeFilters.setWorkspacesWithSkills(management.preferences.workspacesWithSkills ?? []);
+      listPane.append(scopeFilters.node);
+    }
     listPane.append(searchBox, results);
     const morePane = el2("section", "sm-ui-subpage sm-ui-more-page");
     const moreHeader = el2("header", "sm-ui-more-head");
@@ -5852,9 +5972,10 @@ ${item.description || ""}`).includes(keyword)) continue;
     labelButton(moreBack, "返回技能列表");
     moreHeader.append(moreBack);
     const moreHeading = addHeading(moreHeader, "内置技能");
+    moreHeading.id = `${prefix}-builtin-heading`;
     const moreRows = el2("div", "sm-ui-rows");
     moreRows.setAttribute("role", "list");
-    moreRows.setAttribute("aria-label", "全部内置技能");
+    moreRows.setAttribute("aria-labelledby", moreHeading.id);
     const moreEmpty = el2("p", "sm-ui-subtitle", "此视图没有内置技能。");
     morePane.append(moreHeader, moreRows, moreEmpty);
     morePane.hidden = true;
@@ -5892,7 +6013,7 @@ ${item.description || ""}`).includes(keyword)) continue;
         fixed.htmlFor = open.id;
         row.classList.add("sm-ui-skill-row");
         row.insertBefore(fixed, control);
-        const hint = appendInvocationHint(row, open, fixed, control);
+        const hint = appendInvocationHint(row, fixed, { open, control });
         const moreIcon = more.querySelector("[data-pen-icon]");
         moreIcon.replaceChildren(controlIcon(moreIcon.dataset.penIcon, 16));
         row.setAttribute("role", "listitem");
@@ -5981,9 +6102,30 @@ ${item.description || ""}`).includes(keyword)) continue;
       view.open.title = `${card.name} · ${state.label}。${state.detail}`;
       return view.row;
     }
+    function updateProjectHint(hasMatches) {
+      projectHint.hidden = true;
+      if (!management?.workspaceId || !hasLoaded || readError || hasMatches) return;
+      if (projectSkills.length) {
+        const keyword = query.trim();
+        if (!keyword && filter === "all") return;
+        let message = "当前筛选未匹配到项目技能。";
+        if (!keyword && projectSkills.length === 1) {
+          const [skill] = projectSkills;
+          message = `项目技能 ${skill.name} · ${skillState(skill, snapshot2.mode).label}`;
+        }
+        projectHintText.textContent = message;
+        revealProject.textContent = "查看项目技能";
+      } else {
+        if (!management.presetId || snapshot2.complete === false || !management.preferences.workspacesWithSkills?.includes(management.workspaceId)) return;
+        projectHintText.textContent = "当前模式未列出项目技能。";
+        revealProject.textContent = "查看全部模式";
+      }
+      projectHint.hidden = false;
+    }
     function updateRows(items) {
       const focused = list.contains(doc.activeElement) ? doc.activeElement : null;
-      const buckets = Map.groupBy(items, categoryOf);
+      const buckets = Map.groupBy(items, listGroup);
+      updateProjectHint(buckets.has("project"));
       for (const [category, { section, quantity, entries, more }] of groups) {
         const groupItems = buckets.get(category) || [];
         const shown = more ? builtinPreview(groupItems, !!query.trim()) : groupItems;
@@ -6011,10 +6153,11 @@ ${item.description || ""}`).includes(keyword)) continue;
       }
     }
     function renderMore() {
-      const builtin = snapshot2.items.filter((item) => categoryOf(item) === "builtin");
-      const { cards } = inventoryResults(builtin, packagesById, { sort });
-      updateEntries(moreRows, cards);
-      moreEmpty.hidden = cards.length > 0;
+      const { cards } = inventoryResults(snapshot2.items, packagesById, { filter, sort });
+      const builtin = cards.filter((card) => listGroup(card) === "builtin");
+      moreHeading.textContent = filter === "all" ? "内置技能" : `可${tabButtons.get(filter).textContent}调用的内置技能`;
+      updateEntries(moreRows, builtin);
+      moreEmpty.hidden = builtin.length > 0;
       morePane.setAttribute("aria-busy", String(reading || scanning));
       if (activeMenu) positionMenu();
     }
@@ -6025,7 +6168,7 @@ ${item.description || ""}`).includes(keyword)) continue;
         hint = filter === "all" ? text2("skv-226", "试试其他关键词，或清除搜索查看全部技能。") : "试试其他关键词，或清除搜索查看当前筛选下的技能。";
         action = button2("清除搜索", "sm-ui-button", clearSearch);
       } else if (filter !== "all" && snapshot2.items.length) {
-        heading = `没有${tabButtons.get(filter).textContent}的技能`;
+        heading = `没有可${tabButtons.get(filter).textContent}调用的技能`;
         hint = "切换筛选条件查看其他技能。";
         action = button2("查看全部", "sm-ui-button", () => setFilter("all", true));
       } else {
@@ -6069,7 +6212,7 @@ ${item.description || ""}`).includes(keyword)) continue;
         tab.tabIndex = value === filter ? 0 : -1;
       }
       const { cards: items, skillCount, packageCount } = inventoryResults(snapshot2.items, packagesById, { query, filter, sort });
-      const sortName = designMenus.sort.find((entry) => entry.action === sort)?.label || "最近更新";
+      const sortName = sortOptions.find((entry) => entry.action === sort)?.label ?? sortOptions[0].label;
       sortLabel.textContent = sortName;
       labelButton(sortButton, `排序方式 · ${sortName}`);
       sortButton.hidden = items.length === 0;
@@ -6091,7 +6234,7 @@ ${item.description || ""}`).includes(keyword)) continue;
       refreshButton.setAttribute("aria-busy", String(scanning));
       renderStatus(listStatus);
       updateRows(items);
-      empty.hidden = items.length > 0 || !hasLoaded || !!readError || snapshot2.complete === false && !snapshot2.items.length;
+      empty.hidden = items.length > 0 || !keyword && !projectHint.hidden || !hasLoaded || !!readError || snapshot2.complete === false && !snapshot2.items.length;
       if (empty.hidden) empty.removeAttribute("data-state");
       else {
         const emptyState = JSON.stringify([query, filter, snapshot2.items.length]);
@@ -6441,7 +6584,7 @@ ${item.description || ""}`).includes(keyword)) continue;
         );
         if (detail.files?.archived) fields.append(locationRow("存储方式", "DSH 应用归档，可在“文件”中浏览。"));
       } else if (!item.resourceBase) fields.append(locationRow("说明形式", "由提供方直接提供正文"));
-      const category = categoryNames.get(categoryOf(item));
+      const category = groupNames.get(listGroup(item));
       const origin = locationRow("来源", category === source ? source : `${category} · ${source}`);
       origin.classList.add("sm-ui-origin");
       fields.append(origin);
@@ -6686,6 +6829,7 @@ ${item.description || ""}`).includes(keyword)) continue;
           packageView.show(bundle.pkg, bundle.members, packageQuery, {
             reset: packageReset,
             filter: packageFilter,
+            sort,
             mode: snapshot2.mode,
             focus: packageFocus,
             backLabel: inMore ? "返回内置技能" : "返回技能列表",
@@ -6718,6 +6862,7 @@ ${item.description || ""}`).includes(keyword)) continue;
     page.dataset.view = "list";
     attachHeaderScroll(scroller, header, scope.signal);
     void load();
+    queueMicrotask(() => void refreshWorkspaceSkills());
     if (management?.focus) focusKey(management.focus, search);
     return function dispose() {
       if (disposed) return;
@@ -6841,7 +6986,6 @@ ${source.slice(header[0].length)}`;
       return {
         inject: ["slots", "locale", "connection", "layout", "uiWorkspace", "sessions", "conversation"],
         apply(ctx) {
-          let savedSelection = { workspaceId: "", presetId: "" };
           const preferences = {};
           ctx.effect(() => ctx.locale.register(panelId, {
             zh: { title: zh_default.meta.title, document: zh_default.document },
@@ -6858,7 +7002,7 @@ ${source.slice(header[0].length)}`;
           function ManagerPanel({ useWorkspaces }) {
             const container = React.useRef(null);
             const [view, setView] = React.useState(null);
-            const [selection, setSelection] = React.useState(() => savedSelection);
+            const [selection, setSelection] = React.useState(() => ({ workspaceId: "", presetId: preferences.presetId ?? "" }));
             const pendingFocus = React.useRef(null);
             const workspaceKey = useWorkspaces(workspaceProjection);
             const workspaces = React.useMemo(() => JSON.parse(workspaceKey), [workspaceKey]);
@@ -6883,9 +7027,9 @@ ${source.slice(header[0].length)}`;
                   preferences,
                   focus,
                   onChange({ workspaceId: workspaceId2, presetId: presetId2, focus: focus2 }) {
-                    savedSelection = { workspaceId: workspaceId2, presetId: presetId2 };
+                    preferences.presetId = presetId2;
                     pendingFocus.current = focus2;
-                    setSelection(savedSelection);
+                    setSelection({ workspaceId: workspaceId2, presetId: presetId2 });
                   }
                 });
               } catch (error) {

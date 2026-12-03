@@ -210,6 +210,15 @@
   text-overflow: ellipsis;
 }
 
+.sm-ui-menu-scope .sm-ui-menu-item > svg,
+.sm-ui-menu-scope .sm-ui-menu-project-mark { flex: none; }
+
+.sm-ui-menu-scope .sm-ui-menu-project-mark {
+  color: var(--dsw-alias-label-secondary, var(--sm-muted));
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 @container sm-library (width < 600px) {
   .sm-ui-library > .sm-pen-header { align-items: center; }
   .sm-pen-header [data-part="heading"] { flex-basis: 100%; }

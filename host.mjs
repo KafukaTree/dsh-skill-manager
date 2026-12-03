@@ -9,6 +9,7 @@ import { createImports } from './imports.mjs'
 import { ImportFiles, limits, problem } from './import-files.mjs'
 import { openOptions, openSkillItem } from './file-actions.mjs'
 import { browsePackage, browseSkill, lookupSkillResources, skillResources } from './package-files.mjs'
+import { workspacesWithSkills } from './workspace-skills.mjs'
 
 export { Config } from './library.mjs'
 export const name = 'dsh-skill-manager'
@@ -38,7 +39,7 @@ async function contextOf(ctx, input, signal) {
   const cwd = workspace ? workspace.path : ctx.workingDirectory.defaultDirectory
   if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) throw problem('WORKSPACE_NOT_FOUND', '主机无法确定当前工作目录。')
   const presetId = input.presetId == null ? null : text(input.presetId, '模式 ID', 300)
-  const agent = await managementSelection(ctx.get?.('agentPresets'), presetId, signal)
+  const agent = await managementSelection(ctx.get?.('agentPresets'), presetId, signal, { global: !workspace })
   return { cwd, workspaceId, presetId, agent }
 }
 
@@ -114,11 +115,12 @@ async function localSource(value, cwd) {
   return canonical
 }
 
-function remoteSource(input, cwd, signal) {
+function remoteSource(input, { cwd, workspaceId }, signal) {
   if (input.type === 'github') return { type: 'github', url: text(input.url, '仓库地址'), cwd, signal }
   if (input.type !== 'tool' || !['claude', 'codex', 'gemini'].includes(input.tool) || !['user', 'project'].includes(input.scope)) {
     throw problem('INVALID_INPUT', '请选择有效的工具来源和扫描范围。')
   }
+  if (input.scope === 'project' && !workspaceId) throw problem('WORKSPACE_REQUIRED', '请先选择要从中导入技能的工作区。')
   return { type: 'tool', tool: input.tool, scope: input.scope, cwd, signal }
 }
 
@@ -243,7 +245,7 @@ export function createGateway(ctx, library, makeImports = createImports) {
         }
         source = { type: 'local', path: staged?.path ?? await localSource(input.path, context.cwd), cwd: context.cwd, signal }
       } else {
-        source = { ...remoteSource(input, context.cwd, signal), id: text(input.id, '候选技能 ID') }
+        source = { ...remoteSource(input, context, signal), id: text(input.id, '候选技能 ID') }
       }
       const result = await scope.imports.preview(source)
       if (signal.aborted) {
@@ -361,6 +363,7 @@ export function createGateway(ctx, library, makeImports = createImports) {
     signal = AbortSignal.any([signal, peer.signal, lifecycle.signal])
     signal.throwIfAborted()
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw problem('INVALID_INPUT', '请求参数无效。')
+    if (operation === 'workspacesWithSkills') return workspacesWithSkills(ctx, signal)
     const context = await contextOf(ctx, input, signal)
     signal.throwIfAborted()
     const { cwd, agent } = context
@@ -420,7 +423,7 @@ export function createGateway(ctx, library, makeImports = createImports) {
     scope.active++
     try {
       switch (operation) {
-        case 'candidates': return await track(scope.imports.candidates(remoteSource(input, cwd, signal)))
+        case 'candidates': return await track(scope.imports.candidates(remoteSource(input, context, signal)))
         case 'upload': return await track(upload(scope, input, signal))
         case 'preview': return await track(preview(scope, input, context, signal))
         case 'commit': return await commit(scope, input, context, signal)

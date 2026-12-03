@@ -280,7 +280,7 @@ function mountDirectories(ctx, config) {
   }
 }
 
-async function projectRoot(cwd, ctx) {
+export async function projectRoot(cwd, ctx) {
   const fs = ctx.get('fs')
   for (let path = cwd; ; path = dirname(path)) {
     try {
@@ -342,11 +342,13 @@ async function directoriesFor(cwd, fibers, extra) {
     const bundled = config.bundledSkillDir ?? (config.includeDefaultRoots !== false ? process.env.DSH_BUNDLED_SKILL_DIR : undefined)
     if (bundled) reserved.add(resolve(bundled))
     if (config.includeDefaultRoots === false) continue
-    const root = await projectRoot(cwd, fiber.ctx)
+    const root = cwd && await projectRoot(cwd, fiber.ctx)
     const rows = await Promise.all([
       directory('personal', 'user-dsh', 'DSH 个人目录', join(resolveDshHome(config.dshHome), 'skills')),
-      directory('project', 'project-dsh', '项目 DSH 目录', join(root, '.dsh/skills'), '.dsh/skills'),
-      directory('project', 'project-agents', '项目共享目录', join(root, '.agents/skills'), '.agents/skills'),
+      ...(root ? [
+        directory('project', 'project-dsh', '项目 DSH 目录', join(root, '.dsh/skills'), '.dsh/skills'),
+        directory('project', 'project-agents', '项目共享目录', join(root, '.agents/skills'), '.agents/skills'),
+      ] : []),
       directory('shared', 'user-agents', '个人共享目录', join(resolveAgentsHome(config.agentsHome), 'skills')),
     ])
     for (const row of rows) result.set(row.id, row)
@@ -426,7 +428,7 @@ async function creatorPreset(ctx, cwd, selection) {
   const preset = await findManagementPreset(selection, 'standard', async (scope, signal) => {
     const dispatcher = visibleFibers(ctx, 'tool-skill', scope)[0]
     if (!dispatcher || dispatcher.effectiveConfig?.excludedSkills?.includes('skill-creator') || !canCreateFile(ctx, scope)) return false
-    // Match the same winning definition the native slash dispatcher will load.
+    // Match the definition the slash dispatcher will load in the new session's cwd.
     const definition = await ctx.skills.get('skill-creator', { cwd, scope, signal })
     return definition?.invocation.userInvocable === true
   })
@@ -491,29 +493,30 @@ function bundledCardCandidates(ctx, registry, entries) {
   return cards
 }
 
-async function discoverSkills(ctx, registry, cwd, scope) {
+async function discoverSkills(ctx, registry, options) {
   // In DSH 0.2.3, snapshot() projects this same scoped collection to summaries
   // and deliberately removes candidate metadata. Reuse its discovery cache so
   // listing a package never loads each member's body via a provider's get().
   if (typeof registry.collect === 'function') {
-    const result = await registry.collect({ cwd, scope })
+    const result = await registry.collect(options)
     if (result?.entries instanceof Map && typeof result.cacheable === 'boolean') {
       return { skills: Array.from(result.entries.values(), entry => entry.candidate), complete: result.cacheable,
         cards: bundledCardCandidates(ctx, registry, result.entries) }
     }
   }
-  return { ...await registry.snapshot({ cwd, scope }), cards: new Set() }
+  return { ...await registry.snapshot(options), cards: new Set() }
 }
 
 // The registry returns the winning bare name. A package command can still
 // resolve its own member when a personal skill wins that name in this scope.
-async function pstackMembers(ctx, registry, cwd, scope) {
+async function pstackMembers(ctx, registry, options) {
+  const { scope } = options
   const command = ctx.get('commands')?.find?.(scope, 'pstack')
   if (command?.definitionId !== 'dsh-pstack.pstack') return null
   for (const key of scopeChainOf(scope)) {
     const provider = registry.layers?.peek(key)?.providers.get('pstack')?.provider
     if (!provider) continue
-    const found = observation(await provider.list({ cwd, scope }))
+    const found = observation(await provider.list(options))
     const members = found.candidates.filter(skill => skill.provider === 'pstack' &&
       skill.metadata?.package === '@kafukatree/dsh-pstack' && skill.metadata.pstackUserInvocable === true)
     return { members, provider, complete: found.complete }
@@ -830,11 +833,12 @@ async function attachRemoval(entries, directories, reserved, cwd) {
   return packageRemovals
 }
 
-async function scan(ctx, mounts, config, cwd, scope, referenceCache, mode, registry, tools) {
+async function scan(ctx, mounts, config, cwd, scope, referenceCache, mode, { registry, tools, lookupOptions }) {
   mounts.reconcile()
   const fibers = visibleFibers(ctx, filesystem.name, scope)
+  const scopedOptions = { ...lookupOptions, scope }
   const [snapshot, roots] = await Promise.all([
-    discoverSkills(ctx, registry, cwd, scope), directoriesFor(cwd, fibers, configured(config)),
+    discoverSkills(ctx, registry, scopedOptions), directoriesFor(lookupOptions.cwd, fibers, configured(config)),
   ])
   const { directories } = roots
   const dispatcher = visibleFibers(ctx, 'tool-skill', scope)[0]
@@ -844,7 +848,7 @@ async function scan(ctx, mounts, config, cwd, scope, referenceCache, mode, regis
   const entries = new Map(snapshot.skills.map(skill => [skillId(skill), { skill }]))
   let complete = snapshot.complete
   const warnings = []
-  const grouped = await pstackMembers(ctx, registry, cwd, scope)
+  const grouped = await pstackMembers(ctx, registry, scopedOptions)
   if (grouped) {
     if (!grouped.complete) complete = false
     for (const skill of grouped.members) {
@@ -867,7 +871,7 @@ async function scan(ctx, mounts, config, cwd, scope, referenceCache, mode, regis
   }
   async function collectLocal(ctx, config) {
     const provider = reader(ctx, config)
-    try { addLocal(ctx, config, observation(await provider.list({ cwd }))) } finally { await provider.dispose() }
+    try { addLocal(ctx, config, observation(await provider.list(lookupOptions))) } finally { await provider.dispose() }
   }
   for (const fiber of fibers) {
     await collectLocal(fiber.ctx, fiber.effectiveConfig ?? {})
@@ -876,7 +880,7 @@ async function scan(ctx, mounts, config, cwd, scope, referenceCache, mode, regis
     if (mount && !scannedScopes.has(key)) {
       scannedScopes.add(key)
       if (mount.provider) await collectLocal(mount.fiber.ctx, { providerName: CUSTOM_PROVIDER, includeDefaultRoots: false, customSkillDirs: mount.paths })
-      const found = mount.families.get(cwd) ?? await mount.familyList({ cwd })
+      const found = mount.families.get(lookupOptions.cwd) ?? await mount.familyList(lookupOptions)
       addLocal(mount.fiber.ctx, null, found, mount)
     }
   }
@@ -1057,9 +1061,12 @@ export function createLibrary(ctx, config = ctx.fiber.effectiveConfig) {
   const referenceCache = new Map()
   async function withView(cwd, agent, action) {
     if (typeof cwd !== 'string' || !isAbsolute(cwd)) throw new Error('无法确定当前工作目录。')
+    const physicalCwd = resolve(cwd)
     if (isManagementSelection(agent)) {
-      return withManagementScope(agent, management => action(resolve(cwd), undefined, management.mode,
-        { registry: ctx.skills, tools: ctx.get('tools'), management }))
+      // Keep the approved directory for file boundaries even when discovery has no project.
+      const lookupOptions = agent.global === true ? {} : { cwd: physicalCwd }
+      return withManagementScope(agent, management => action(physicalCwd, undefined, management.mode,
+        { registry: ctx.skills, tools: ctx.get('tools'), management, lookupOptions }))
     }
     const presets = ctx.get('agentPresets')
     const cold = agent && coldPreset in agent
@@ -1096,7 +1103,7 @@ export function createLibrary(ctx, config = ctx.fiber.effectiveConfig) {
     try {
       const registry = (live?.ctx && presets?.serviceFor?.(live, 'skills')) || ctx.skills
       const tools = (live?.ctx && presets?.serviceFor?.(live, 'tools')) || ctx.get('tools')
-      return await action(resolve(cwd), live ?? lease?.key, mode, { registry, tools })
+      return await action(physicalCwd, live ?? lease?.key, mode, { registry, tools, lookupOptions: { cwd: physicalCwd } })
     }
     finally { await lease?.[Symbol.asyncDispose]() }
   }
@@ -1108,12 +1115,13 @@ export function createLibrary(ctx, config = ctx.fiber.effectiveConfig) {
     if (!management) return mounts.invalidate(scope)
     for (const scoped of management.scopes) mounts.invalidate(scoped.scope)
   }
-  async function view(cwd, scope, mode, { registry, tools, management }) {
-    if (!management) return scan(ctx, mounts, config, cwd, scope, referenceCache, mode, registry, tools)
+  async function view(cwd, scope, mode, services) {
+    const { management } = services
+    if (!management) return scan(ctx, mounts, config, cwd, scope, referenceCache, mode, services)
     const views = []
     for (const scoped of management.scopes) {
       management.signal?.throwIfAborted()
-      views.push({ ...await scan(ctx, mounts, config, cwd, scoped.scope, referenceCache, scoped.mode, registry, tools), ...scoped })
+      views.push({ ...await scan(ctx, mounts, config, cwd, scoped.scope, referenceCache, scoped.mode, services), ...scoped })
     }
     management.signal?.throwIfAborted()
     const result = mergeManagementViews(views, management)
@@ -1142,7 +1150,7 @@ export function createLibrary(ctx, config = ctx.fiber.effectiveConfig) {
     } catch { return { receipt, snapshot: null, warning: '文件操作已完成，技能列表暂时无法更新。请刷新技能列表和恢复记录。' } }
   }
   async function recoverySources(cwd, scope, services) {
-    const { directories, reserved } = await directoriesFor(cwd, filesystemFibers(scope, services), configured(config))
+    const { directories, reserved } = await directoriesFor(services.lookupOptions.cwd, filesystemFibers(scope, services), configured(config))
     const withinBoundary = await removalBoundary(directories, providedRemovalRoots(ctx, reserved), cwd,
       path => canonicalizeWatchPath(path).catch(() => resolve(path)))
     return { directories: directories.filter(dir => removalSource(dir) && dir.exists && (dir.kind !== 'custom' || dir.writable)), withinBoundary }
@@ -1179,22 +1187,24 @@ export function createLibrary(ctx, config = ctx.fiber.effectiveConfig) {
         .map(({ name, description }) => ({ name, description })) }
     },
     targets(cwd, agent) {
-      return withView(cwd, agent, async (cwd, scope, _mode, services) => {
+      return withView(cwd, agent, async (_cwd, scope, _mode, services) => {
         const fibers = filesystemFibers(scope, services)
-        return (await directoriesFor(cwd, fibers, configured(config))).directories.filter(dir => dir.writable)
+        return (await directoriesFor(services.lookupOptions.cwd, fibers, configured(config))).directories.filter(dir => dir.writable)
       })
     },
     detail(cwd, key, agent) {
       return withView(cwd, agent, async (cwd, scope, mode, services) => {
         const current = await view(cwd, scope, mode, services)
         const { item, local, groupedProvider, skill: candidate, origin = { item, scope } } = lookup(current, key)
+        const { lookupOptions } = services
+        const scopedOptions = { ...lookupOptions, scope: origin.scope }
         let skill
-        if (origin.item.effective) skill = await services.registry.get(item.name, { cwd, scope: origin.scope })
-        else if (local?.candidate.family) skill = await getFamily(local.ctx, local.candidate, { cwd }, filesystem)
+        if (origin.item.effective) skill = await services.registry.get(item.name, scopedOptions)
+        else if (local?.candidate.family) skill = await getFamily(local.ctx, local.candidate, lookupOptions, filesystem)
         else if (local) {
           const provider = reader(local.ctx, local.config)
-          try { skill = await provider.get(local.candidate, { cwd }) } finally { await provider.dispose() }
-        } else if (groupedProvider) skill = await groupedProvider.get(candidate, { cwd, scope: origin.scope })
+          try { skill = await provider.get(local.candidate, lookupOptions) } finally { await provider.dispose() }
+        } else if (groupedProvider) skill = await groupedProvider.get(candidate, scopedOptions)
         if (!skill || skillId(skill) !== key) throw new Error('技能内容已经改变，请刷新列表。')
         return { ...item, mode, ...(services.management && { modes: current.output.modes }),
           content: skill.content, metadata: skill.metadata ?? {}, whenToUse: skill.whenToUse ?? null }
@@ -1269,7 +1279,7 @@ export function createLibrary(ctx, config = ctx.fiber.effectiveConfig) {
         const path = await realpath(expandHomePath(input.trim())).catch(() => { throw new Error('目录不存在或无法访问。') })
         if (!(await stat(path)).isDirectory()) throw new Error('请选择文件夹。')
         await access(path, constants.R_OK | constants.X_OK)
-        const { reserved, directories } = await directoriesFor(cwd, filesystemFibers(scope, services), configured(config))
+        const { reserved, directories } = await directoriesFor(services.lookupOptions.cwd, filesystemFibers(scope, services), configured(config))
         const protectedRoots = [...reserved, ...directories.filter(dir => !dir.removable).map(dir => dir.path)]
         const canonical = await Promise.all(protectedRoots.map(path => canonicalizeWatchPath(path).catch(() => path)))
         if (canonical.includes(path)) throw new Error('DSH 已经在扫描此目录。')
@@ -1280,7 +1290,7 @@ export function createLibrary(ctx, config = ctx.fiber.effectiveConfig) {
     },
     removeDirectory(cwd, key, agent) {
       return withView(cwd, agent, async (cwd, scope, mode, services) => {
-        const { directories } = await directoriesFor(cwd, filesystemFibers(scope, services), configured(config))
+        const { directories } = await directoriesFor(services.lookupOptions.cwd, filesystemFibers(scope, services), configured(config))
         const dir = directories.find(dir => dir.id === key)
         if (!dir) {
           if (typeof key === 'string' && key.startsWith('dir-custom-')) return catalog(cwd, scope, mode, services)

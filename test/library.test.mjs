@@ -128,6 +128,9 @@ test('creator prefers the selected writable mode, respects exclusions and uses t
   await h.library.refresh(h.cwd, await managementSelection(h.presets, null))
   await assert.rejects(select('standard'), { code: 'CREATOR_UNAVAILABLE' })
   assert.equal(await h.library.creatorPreset(h.other, await managementSelection(h.presets, 'standard')), 'standard')
+  const global = await managementSelection(h.presets, null, undefined, { global: true })
+  await assert.rejects(h.library.creatorPreset(h.cwd, global), { code: 'CREATOR_UNAVAILABLE' })
+  assert.equal(await h.library.creatorPreset(h.other, global), 'standard')
 })
 
 test('default, live and cold views follow their own preset policies and release stale leases', async t => {
@@ -287,6 +290,90 @@ test('default, preset, project, runtime and managed roots follow the scoped regi
   await h.library.removeDirectory(h.cwd, inventory.directories.find(x => x.kind === 'custom').id, h.agent)
   assert.equal((await h.root.skills.get(same, { cwd: h.cwd, scope: h.agent })).description, 'user-dsh')
   assert.equal(await readFile(files[2][0], 'utf8'), markdown(same, 'custom'))
+})
+
+test('global management discovers and edits cross-project skills without including project definitions', async t => {
+  const h = await fixture(t)
+  h.presets.list = async () => [{ id: 'standard' }]
+  const workspace = await managementSelection(h.presets, 'standard')
+  const global = await managementSelection(h.presets, null, undefined, { global: true })
+  const name = 'same-name'
+  const personalPath = await put(join(h.dsh, 'skills/same.md'), markdown(name, 'Personal skill', 'Global body'))
+  const projectText = markdown(name, 'Project skill', 'Project body')
+  const projectPath = await put(join(h.project, '.dsh/skills/same.md'), projectText)
+  await put(join(h.agents, 'skills/shared.md'), markdown('shared', 'Shared skill'))
+  await put(join(h.bundle, 'provided.md'), markdown('provided', 'Bundled skill'))
+  await put(join(h.custom, 'custom.md'), markdown('custom-source', 'Custom skill'))
+  for (const [base, prefix] of [[join(h.project, '.agents/skills'), 'project'], [join(h.dsh, 'skills'), 'personal']]) {
+    for (const member of ['first', 'second']) {
+      const skill = `${prefix}-${member}`
+      await put(join(base, `${prefix}-package/skills/${member}/SKILL.md`), markdown(skill, `${skill} member`, `${skill} body`))
+    }
+  }
+  const runtime = { name: 'scoped-runtime', source: 'runtime', description: 'Scoped registration', content: 'Runtime body' }
+  await h.scope.ctx.plugin({ name: 'global-discovery-test', inject: ['skills'], apply(ctx) {
+    ctx.skills.register(runtime)
+    ctx.skills.registerProvider(() => ({
+      name: 'cwd-sensitive',
+      async list({ cwd }) {
+        return [{ name: 'registered-provider', description: cwd ? 'Project provider' : 'Global provider',
+          source: 'provided', provider: 'cwd-sensitive', invocation: { modelInvocable: true, userInvocable: true }, rank: 100, locator: { cwd } }]
+      },
+      async get({ locator, rank, ...summary }, { cwd }) {
+        assert.equal(locator.cwd, cwd)
+        return { ...summary, content: cwd ? 'Project provider body' : 'Global provider body' }
+      },
+    }))
+  } })
+  await h.library.addDirectory(h.cwd, h.custom, global)
+
+  const named = await h.library.refresh(h.cwd, workspace)
+  const project = named.items.find(item => item.path === projectPath)
+  assert.equal(project.effective, true)
+  assert.equal(named.items.find(item => item.path === personalPath).shadowedBy, project.id)
+  assert.ok(named.items.find(item => item.name === 'project-first')?.package)
+  assert.equal((await h.library.detail(h.cwd, project.id, workspace)).content, 'Project body')
+  assert.equal((await h.snapshot()).skills.find(item => item.name === name).source, 'project-dsh')
+
+  const crossProject = await h.library.list(h.cwd, global)
+  assert.equal(crossProject.cwd, h.cwd)
+  assert.deepEqual(crossProject.directories.map(dir => dir.source).sort(), ['custom', 'user-agents', 'user-dsh'])
+  assert.deepEqual((await h.library.targets(h.cwd, global)).map(dir => dir.source).sort(), ['custom', 'user-dsh'])
+  assert.deepEqual(crossProject.items.map(item => item.name).sort(),
+    ['custom-source', 'personal-first', 'personal-second', 'provided', 'registered-provider', 'same-name', 'scoped-runtime', 'shared'])
+  const personal = crossProject.items.find(item => item.path === personalPath)
+  assert.equal(personal.effective, true)
+  assert.equal(personal.enabled, true)
+  assert.equal(personal.modeStates[0].shadowedBy, null)
+  assert.equal((await h.library.detail(h.cwd, personal.id, global)).content, 'Global body')
+  assert.equal((await h.library.detail(h.cwd, crossProject.items.find(item => item.name === runtime.name).id, global)).content, 'Runtime body')
+  assert.equal((await h.library.detail(h.cwd, crossProject.items.find(item => item.name === 'registered-provider').id, global)).content, 'Global provider body')
+  const familyMember = crossProject.items.find(item => item.name === 'personal-first')
+  assert.ok(familyMember.package)
+  assert.equal((await h.library.detail(h.cwd, familyMember.id, global)).content, 'personal-first body')
+  await assert.rejects(h.library.detail(h.cwd, project.id, global), /刷新列表/)
+  await assert.rejects(h.library.setEnabled(h.cwd, project.id, false, global), /刷新列表/)
+  const imported = await h.library.imported(h.cwd, { path: personalPath, name, directoryId: personal.directoryId }, false, global)
+  assert.equal(imported.importedItem.shadowedBy, null)
+  assert.equal(imported.importedItem.enabled, false)
+  assert.doesNotMatch(imported.warnings.join('\n'), /同名技能/)
+  assert.equal((await h.library.detail(h.cwd, personal.id, global)).invocation.modelInvocable, false)
+  assert.equal(await readFile(projectPath, 'utf8'), projectText)
+
+  const projectPlan = await h.library.prepareRemoval(h.cwd, 'skill', project.id, workspace)
+  const removedProject = await h.library.commitRemoval(h.cwd, projectPlan, workspace)
+  const personalPlan = await h.library.prepareRemoval(h.cwd, 'skill', personal.id, global)
+  const removedPersonal = await h.library.commitRemoval(h.cwd, personalPlan, global)
+  assert.deepEqual(await h.library.listRemovals(h.cwd, global), [removedPersonal.receipt])
+  await assert.rejects(h.library.restoreRemoval(h.cwd, removedProject.receipt.id, global), { code: 'REMOVAL_NOT_FOUND' })
+  assert.equal((await h.library.restoreRemoval(h.cwd, removedPersonal.receipt.id, global)).snapshot.items.find(item => item.id === personal.id).enabled, false)
+  assert.ok((await h.library.restoreRemoval(h.cwd, removedProject.receipt.id, workspace)).snapshot.items.some(item => item.id === project.id))
+  const protectedSkill = await put(join(h.dsh, 'skills/active-directory/SKILL.md'), markdown('active-directory', 'Active directory'))
+  const approvedCwd = join(dirname(protectedSkill), 'child')
+  await mkdir(approvedCwd)
+  const active = (await h.library.refresh(approvedCwd, global)).items.find(item => item.path === protectedSkill)
+  assert.equal(active.canRemove, false)
+  await assert.rejects(h.library.prepareRemoval(approvedCwd, 'skill', active.id, global), { code: 'REMOVAL_NOT_ALLOWED' })
 })
 
 test('custom configuration survives remount, concurrent edits, retries, save rejection and preset replacement', async t => {

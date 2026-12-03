@@ -3,6 +3,11 @@ import { matchesSkillState } from './skill-state.mjs'
 const byName = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' })
 const normalized = value => String(value || '').normalize('NFKC').toLocaleLowerCase()
 
+export function isProjectEntry(entry) {
+  if (entry.kind === 'package') return entry.hasProjectSkills === true
+  return entry.source === 'project-dsh' || entry.source === 'project-agents'
+}
+
 export function builtinPreview(cards, searching) {
   if (searching || cards.length <= 6) return cards
   return cards.slice(0, 6)
@@ -11,6 +16,23 @@ export function builtinPreview(cards, searching) {
 function timestamp(value) {
   const time = typeof value === 'number' ? value : Date.parse(value)
   return Number.isFinite(time) ? time : -Infinity
+}
+
+function isEnabled(item) {
+  return item.enabled === true && item.effective !== false
+}
+
+export function sortInventory(items, sort = 'updated') {
+  return items.sort((a, b) => {
+    if (sort === 'updated') {
+      const enabledFirst = Number(isEnabled(b)) - Number(isEnabled(a))
+      if (enabledFirst) return enabledFirst
+      const newestFirst = timestamp(b.updatedAt) - timestamp(a.updatedAt)
+      if (newestFirst) return newestFirst
+    }
+    const comparison = byName.compare(a.name, b.name)
+    return sort === 'za' ? -comparison : comparison
+  })
 }
 
 // Membership comes from the Host's resolved package, including when only one
@@ -42,21 +64,15 @@ export function inventoryResults(items, packages, { query = '', filter = 'all', 
     let card = packageCards.get(pkg.id)
     if (!card) {
       card = { kind: 'package', id: pkg.id, name: pkg.label || pkg.name, category: pkg.category || item.category,
-        source: item.source, pkg, members: bundle.members, total: bundle.members.length, matched: 0,
+        source: item.source, pkg, members: bundle.members, total: bundle.members.length, matched: 0, hasProjectSkills: false,
+        enabled: pkg.enabled ?? bundle.members.some(isEnabled),
         initialQuery: matchesPackage ? '' : query.trim(), initialFilter: filter, updatedAt: -Infinity }
       packageCards.set(pkg.id, card)
       cards.push(card)
     }
     card.matched++
+    if (isProjectEntry(item)) card.hasProjectSkills = true
     card.updatedAt = Math.max(card.updatedAt, timestamp(item.updatedAt))
   }
-  cards.sort((a, b) => {
-    if (sort === 'updated') {
-      const difference = timestamp(b.updatedAt) - timestamp(a.updatedAt)
-      if (difference) return difference
-    }
-    const comparison = byName.compare(a.name, b.name)
-    return sort === 'za' ? -comparison : comparison
-  })
-  return { cards, skillCount, packageCount: packageCards.size }
+  return { cards: sortInventory(cards, sort), skillCount, packageCount: packageCards.size }
 }

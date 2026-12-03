@@ -1,19 +1,19 @@
 let hintCount = 0
 
-// All triggers reference the same description, including before keyboard focus.
-export function appendInvocationHint(row, open, label, control) {
-  const hint = row.ownerDocument.createElement('span')
+// A skill row shares one description across its status, open button and switch.
+export function appendInvocationHint(container, anchor, { open, control } = {}) {
+  const hint = container.ownerDocument.createElement('span')
   hint.id = `sm-invocation-hint-${++hintCount}`
   hint.className = 'sm-ui-invocation-hint'
   hint.setAttribute('role', 'tooltip')
   hint.hidden = true
   if (hint.showPopover) hint.popover = 'manual'
-  for (const trigger of [open, label, control]) {
+  for (const trigger of [anchor, open, control]) {
     if (!trigger) continue
     trigger.dataset.smInvocation = trigger === open ? 'focus' : 'hover'
     trigger.setAttribute('aria-describedby', hint.id)
   }
-  row.append(hint)
+  container.append(hint)
   return hint
 }
 

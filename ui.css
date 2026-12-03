@@ -139,6 +139,7 @@
 .sm-ui-rows { display: grid; gap: var(--sm-row-gap); margin-block-start: 13px; }
 .sm-ui-rows:empty { display: none; }
 .sm-ui-library-groups { display: grid; gap: 32px; margin-block-start: 16px; }
+.sm-ui-project-filter-hint { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-block-start: 16px; color: var(--sm-muted); font-size: 13px; overflow-wrap: anywhere; }
 .sm-ui-library-groups:not(:has(> :not([hidden]))) { display: none; }
 .sm-ui-group-head { display: flex; align-items: center; gap: 8px; }
 .sm-ui-group-title { margin: 0; color: var(--sm-ink); font: 500 14px/22px var(--sm-font); }

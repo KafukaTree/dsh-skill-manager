@@ -60,8 +60,6 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale', 'connection', 'layout', 'uiWorkspace', 'sessions', 'conversation'],
       apply(ctx) {
-        // Keep the last management view for this plugin instance even if its panel unmounts.
-        let savedSelection = { workspaceId: '', presetId: '' }
         const preferences = {}
         ctx.effect(() => ctx.locale.register(panelId, {
           zh: { title: zh.meta.title, document: zh.document }, en: { title: en.meta.title, document: en.document },
@@ -79,7 +77,7 @@ window.__ModuleLoader__.load({
         function ManagerPanel({ useWorkspaces }) {
           const container = React.useRef(null)
           const [view, setView] = React.useState(null)
-          const [selection, setSelection] = React.useState(() => savedSelection)
+          const [selection, setSelection] = React.useState(() => ({ workspaceId: '', presetId: preferences.presetId ?? '' }))
           const pendingFocus = React.useRef(null)
           const workspaceKey = useWorkspaces(workspaceProjection)
           const workspaces = React.useMemo(() => JSON.parse(workspaceKey), [workspaceKey])
@@ -100,9 +98,9 @@ window.__ModuleLoader__.load({
               dispose = mountManager(container.current, api, renderMarkdown, {
                 workspaceId, presetId, workspaces, preferences, focus,
                 onChange({ workspaceId, presetId, focus }) {
-                  savedSelection = { workspaceId, presetId }
+                  preferences.presetId = presetId
                   pendingFocus.current = focus
-                  setSelection(savedSelection)
+                  setSelection({ workspaceId, presetId })
                 },
               })
             } catch (error) {

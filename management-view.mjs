@@ -4,7 +4,7 @@ const management = Symbol('skill management view')
 const missingPreset = new Set(['agent-preset/not-found', 'agent-preset/invalid', 'agent-preset/no-default'])
 const unavailablePreset = () => problem('PRESET_NOT_FOUND', '所选模式已不可用，请刷新模式列表。')
 
-export async function managementSelection(presets, presetId = null, signal) {
+export async function managementSelection(presets, presetId = null, signal, { global = false } = {}) {
   const modes = new Map()
   const warnings = new Set()
   for (const preset of await presets?.list() ?? []) {
@@ -15,7 +15,7 @@ export async function managementSelection(presets, presetId = null, signal) {
   }
   signal?.throwIfAborted()
   if (presetId !== null && !modes.has(presetId)) throw unavailablePreset()
-  return { [management]: { presets, modes, warnings, signal }, presetId }
+  return { [management]: { presets, modes, warnings, signal }, presetId, global }
 }
 
 export function isManagementSelection(selection) {

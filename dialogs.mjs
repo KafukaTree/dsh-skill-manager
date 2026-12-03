@@ -186,7 +186,7 @@ function familyReceipt(result) {
   return { name, members, summary };
 }
 
-export function openFlow(container, api, { kind }, onChanged) {
+export function openFlow(container, api, { kind, hasWorkspace = true }, onChanged) {
   const prefix = `skill-flow-${++dialogSequence}`;
   const opener = document.activeElement;
   const dialog = el('dialog', 'sm-flow sm-design');
@@ -495,24 +495,26 @@ export function openFlow(container, api, { kind }, onChanged) {
 
   function toolPage() {
     const personal = scope === 'user';
-    const { body, footer } = layout('tool', text('sm-r5-346', '从其他工具导入'), personal
-      ? text('sm-r5-347', '选择一个工具目录，查看其中的技能。') : text('sm-r5-389', '以下路径均相对于当前项目根目录。'));
-    const row = el('div', 'smf-scope-row');
-    const title = text('sm-r5-338', '目录范围');
-    row.append(el('span', 'smf-label', title));
-    const scopes = el('div', 'smf-segments');
-    scopes.setAttribute('role', 'radiogroup'); scopes.setAttribute('aria-label', title);
-    for (const [value, label, iconName] of [['user', text('sm-r5-333', '个人目录'), 'house'], ['project', text('sm-r5-336', '当前项目'), 'folder']]) {
-      const segment = el('label', 'smf-segment');
-      const radio = el('input', 'smf-visually-hidden');
-      radio.type = 'radio'; radio.name = `${prefix}-scope`; radio.value = value; radio.checked = value === scope;
-      radio.addEventListener('change', () => {
-        scope = value; toolPage();
-        dialog.querySelector(`input[name="${prefix}-scope"]:checked`)?.focus();
-      });
-      segment.append(radio, glyph(iconName, 15), el('span', '', label)); scopes.append(segment);
+    const description = personal ? '选择一个工具，查看它的个人技能目录。' : text('sm-r5-389', '以下路径均相对于当前项目根目录。');
+    const { body, footer } = layout('tool', text('sm-r5-346', '从其他工具导入'), description);
+    if (hasWorkspace) {
+      const row = el('div', 'smf-scope-row');
+      const title = text('sm-r5-338', '目录范围');
+      row.append(el('span', 'smf-label', title));
+      const scopes = el('div', 'smf-segments');
+      scopes.setAttribute('role', 'radiogroup'); scopes.setAttribute('aria-label', title);
+      for (const [value, label, iconName] of [['user', text('sm-r5-333', '个人目录'), 'house'], ['project', text('sm-r5-336', '当前项目'), 'folder']]) {
+        const segment = el('label', 'smf-segment');
+        const radio = el('input', 'smf-visually-hidden');
+        radio.type = 'radio'; radio.name = `${prefix}-scope`; radio.value = value; radio.checked = value === scope;
+        radio.addEventListener('change', () => {
+          scope = value; toolPage();
+          dialog.querySelector(`input[name="${prefix}-scope"]:checked`)?.focus();
+        });
+        segment.append(radio, glyph(iconName, 15), el('span', '', label)); scopes.append(segment);
+      }
+      row.append(scopes); body.append(row);
     }
-    row.append(scopes); body.append(row);
     const list = el('div', 'smf-choice-list');
     list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', '工具来源');
     const scanIndicators = [];

@@ -2,7 +2,6 @@ import { limits } from './import-limits.mjs'
 
 const channel = '/dsh-skill-manager'
 const mib = 1024 * 1024
-const creatorDraft = '/skill-creator 帮我创建一个技能，需求是：'
 
 function failure(code, message, details = {}) {
   return Object.assign(new Error(message), { code, details })
@@ -144,6 +143,9 @@ export function createManagerApi(ctx, selection, container, signal) {
   const context = {}
   if (selection.workspaceId) context.workspaceId = selection.workspaceId
   if (selection.presetId) context.presetId = selection.presetId
+  const creatorDraft = selection.workspaceId
+    ? '/skill-creator 帮我创建一个技能，需求是：'
+    : '/skill-creator 帮我在 DSH 个人技能目录创建一个可跨工作区使用的全局技能，需求是：'
   const uploads = new Set()
   const previews = new Set()
   const committing = new Set()
@@ -251,6 +253,7 @@ export function createManagerApi(ctx, selection, container, signal) {
 
   return {
     list: () => call('list'),
+    workspacesWithSkills: () => call('workspacesWithSkills'),
     refresh: () => call('refresh'),
     detail: id => call('detail', { id }),
     packageEntries: (id, path = '', offset = 0) => call('packageEntries', { id, path, offset }),

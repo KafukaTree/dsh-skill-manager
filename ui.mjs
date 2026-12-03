@@ -1,15 +1,16 @@
 import { designFragment, designMenus, designText, icon as penIcon, skillAppearance } from './design.mjs'
 import { controlIcon as icon } from './control-icon.mjs'
 import { openFlow, openRecoveryDialog, openRemovalDialog } from './dialogs.mjs'
-import { builtinPreview, indexInventory, inventoryResults } from './inventory.mjs'
+import { builtinPreview, indexInventory, inventoryResults, isProjectEntry } from './inventory.mjs'
 import { createPackageView } from './package-view.mjs'
 import { createFileView } from './file-view.mjs'
-import { AGENT_FILTERS, skillState } from './skill-state.mjs'
+import { INVOCATION_FILTERS, skillState } from './skill-state.mjs'
 import { createScopeFilters } from './mode-view.mjs'
 import { attachHeaderScroll } from './header-scroll.mjs'
 import { appendInvocationHint, attachInvocationHints } from './invocation-hint.mjs'
 
 const text = designText
+const sortOptions = designMenus.sort.map(entry => entry.action === 'updated' ? { ...entry, label: '默认排序' } : entry)
 const sourceNames = new Map(Object.entries({
   'project-dsh': '项目 DSH 目录',
   'project-agents': '项目共享目录',
@@ -65,6 +66,7 @@ export function mountManager(container, api, renderMarkdown, management) {
   let itemsById = new Map()
   let packagesById = new Map()
   let directoriesById = new Map()
+  let projectSkills = []
   const duplicateNames = new Set()
   let hasLoaded = false
   let scanning = false
@@ -72,7 +74,7 @@ export function mountManager(container, api, renderMarkdown, management) {
   let readError = ''
   let route = 'list'
   let query = management?.preferences.query ?? ''
-  let filter = management?.preferences.filter ?? 'all'
+  let filter = INVOCATION_FILTERS.find(option => option.value === management?.preferences.filter)?.value ?? 'all'
   let sort = management?.preferences.sort ?? 'updated'
   let activeMenu = null
   let directoryDialog = null
@@ -103,6 +105,7 @@ export function mountManager(container, api, renderMarkdown, management) {
   let returnKey = ''
   let disposed = false
   let queue = Promise.resolve()
+  let workspaceSkillsVersion = 0
 
   function el(tag, className, content) {
     const node = doc.createElement(tag)
@@ -287,6 +290,7 @@ export function mountManager(container, api, renderMarkdown, management) {
     const node = el('div', `sm-ui-menu sm-ui-menu-${kind}`)
     const events = new AbortController()
     const enabled = []
+    const projectMarks = new Map()
     node.id = `${prefix}-menu`
     node.dataset.menuMaterial = 'translucent'
     node.setAttribute('role', 'menu')
@@ -308,6 +312,12 @@ export function mountManager(container, api, renderMarkdown, management) {
       lines.append(el('span', 'sm-ui-menu-label', entry.label))
       if (entry.description) lines.append(el('span', 'sm-ui-menu-description', entry.description))
       choice.append(lines)
+      if (typeof entry.projectSkills === 'boolean') {
+        const mark = el('span', 'sm-ui-menu-project-mark', '项目技能')
+        mark.hidden = !entry.projectSkills
+        projectMarks.set(entry.action, mark)
+        choice.append(mark)
+      }
       if (typeof checked === 'boolean') {
         choice.setAttribute('aria-checked', String(checked))
         if (checked) choice.append(icon('check', 14))
@@ -367,6 +377,16 @@ export function mountManager(container, api, renderMarkdown, management) {
       }
       if (next !== undefined) { event.preventDefault(); enabled[next]?.focus() }
     })
+    if (!projectMarks.size) return
+    void refreshWorkspaceSkills()
+    return updated => {
+      if (activeMenu?.node !== node) return
+      for (const { action, projectSkills } of updated) {
+        const mark = projectMarks.get(action)
+        if (mark) mark.hidden = !projectSkills
+      }
+      positionMenu()
+    }
   }
 
   function menuTrigger(node, label, open) {
@@ -393,6 +413,7 @@ export function mountManager(container, api, renderMarkdown, management) {
     if (disposed) return
     if (!hasSnapshot(value)) throw new Error('技能管理器未收到有效的技能列表。')
     snapshot = value
+    projectSkills = value.items.filter(isProjectEntry)
     if (management && Array.isArray(value.modes)) management.preferences.modes = value.modes
     itemsById = new Map(value.items.map(item => [item.id, item]))
     packagesById = indexInventory(value.items)
@@ -415,15 +436,35 @@ export function mountManager(container, api, renderMarkdown, management) {
     adopt(hasSnapshot(value) ? value : await api.list())
   }
 
+  async function refreshWorkspaceSkills() {
+    if (disposed || !management?.workspaces.length || !api.workspacesWithSkills) return
+    const version = ++workspaceSkillsVersion
+    try {
+      const ids = await api.workspacesWithSkills()
+      if (!disposed && version === workspaceSkillsVersion && Array.isArray(ids)) {
+        const wasMarked = management.preferences.workspacesWithSkills?.includes(management.workspaceId) ?? false
+        management.preferences.workspacesWithSkills = ids
+        scopeFilters.setWorkspacesWithSkills(ids)
+        if (management.presetId && route === 'list' && wasMarked !== ids.includes(management.workspaceId)) renderList()
+      }
+    } catch {
+      // Keep the last known markers if the background inspection fails.
+    }
+  }
+
   async function removalWrite(write) {
     try {
       return await ordered(async () => {
         const result = await write()
+        void refreshWorkspaceSkills()
         try { await reconcile(result.snapshot) } catch (error) { reportReadError(result.warning || error) }
         return result.receipt
       })
     } catch (error) {
-      if (!disposed && ['CONNECTION_FAILED', 'RECOVERY_REQUIRED', 'SNAPSHOT_FAILED', 'TARGET_CHANGED', 'REMOVAL_NOT_ALLOWED'].includes(error?.code)) void load()
+      if (!disposed && ['CONNECTION_FAILED', 'RECOVERY_REQUIRED', 'SNAPSHOT_FAILED', 'TARGET_CHANGED', 'REMOVAL_NOT_ALLOWED'].includes(error?.code)) {
+        void load()
+        void refreshWorkspaceSkills()
+      }
       throw error
     }
   }
@@ -498,14 +539,17 @@ export function mountManager(container, api, renderMarkdown, management) {
       })
     } catch (error) { reportReadError(error) }
     finally {
-      if (scan) scanning = false
-      else reading = false
+      if (scan) {
+        scanning = false
+        void refreshWorkspaceSkills()
+      } else reading = false
       if (!disposed) renderCurrent()
     }
   }
 
   async function imported(message) {
     if (disposed) return
+    void refreshWorkspaceSkills()
     try { await ordered(async () => adopt(await api.list())) }
     catch (error) { reportReadError(error) }
     notify(message, { key: 'import' })
@@ -526,7 +570,7 @@ export function mountManager(container, api, renderMarkdown, management) {
     closeMenu(true)
     flow?.cleanup()
     if (kind === 'agent') { void openCreatorDraft(); return }
-    try { flow = openFlow(root, api, { kind }, imported) }
+    try { flow = openFlow(root, api, { kind, hasWorkspace: !management || Boolean(management.workspaceId) }, imported) }
     catch (error) { notify(errorText(error), { error: true }) }
   }
 
@@ -585,7 +629,7 @@ export function mountManager(container, api, renderMarkdown, management) {
 
   const tabs = el('div', 'sm-ui-tabs')
   tabs.setAttribute('role', 'tablist')
-  tabs.setAttribute('aria-label', 'Agent 调用状态')
+  tabs.setAttribute('aria-label', '技能调用方式')
   const tabRow = el('div', 'sm-ui-tab-row')
   tabRow.append(tabs)
   header.append(tabRow)
@@ -594,15 +638,16 @@ export function mountManager(container, api, renderMarkdown, management) {
     renderList()
     if (focus) tabButtons.get(next).focus()
   }
-  const tabButtons = new Map(AGENT_FILTERS.map(({ value, label }, i) => {
+  const tabButtons = new Map(INVOCATION_FILTERS.map(({ value, label, hint }, i) => {
     const tab = button(label, 'sm-ui-tab', () => setFilter(value))
     tab.id = `${prefix}-tab-${value}`
     tab.setAttribute('role', 'tab')
     tab.setAttribute('aria-controls', `${prefix}-results`)
+    appendInvocationHint(root, tab).textContent = hint
     tab.addEventListener('keydown', event => {
-      const count = AGENT_FILTERS.length
+      const count = INVOCATION_FILTERS.length
       const next = { ArrowLeft: (i - 1 + count) % count, ArrowRight: (i + 1) % count, Home: 0, End: count - 1 }[event.key]
-      if (next !== undefined) { event.preventDefault(); event.stopPropagation(); setFilter(AGENT_FILTERS[next].value, true) }
+      if (next !== undefined) { event.preventDefault(); event.stopPropagation(); setFilter(INVOCATION_FILTERS[next].value, true) }
     })
     tabs.append(tab)
     return [value, tab]
@@ -631,7 +676,7 @@ export function mountManager(container, api, renderMarkdown, management) {
   const progress = el('span', 'sm-ui-scan-status')
   progress.setAttribute('role', 'status')
   const sortButton = remember(button('', 'sm-ui-sort'), 'sort')
-  menuTrigger(sortButton, '排序方式', first => openMenu(sortButton, 'sort', designMenus.sort, value => {
+  menuTrigger(sortButton, '排序方式', first => openMenu(sortButton, 'sort', sortOptions, value => {
     sort = value
     renderList()
   }, first))
@@ -644,7 +689,11 @@ export function mountManager(container, api, renderMarkdown, management) {
   const listStatus = el('div', 'sm-ui-list-status')
   const list = el('div', 'sm-ui-library-groups')
   const groups = new Map()
-  for (const [category, name] of categoryNames) {
+  const groupNames = management?.workspaceId ? new Map([['project', '项目技能'], ...categoryNames]) : categoryNames
+  function listGroup(entry) {
+    return management?.workspaceId && isProjectEntry(entry) ? 'project' : categoryOf(entry)
+  }
+  for (const [category, name] of groupNames) {
     const section = el('section', 'sm-ui-skill-group')
     const head = el('div', 'sm-ui-group-head')
     const title = el('h3', 'sm-ui-group-title', name)
@@ -670,7 +719,17 @@ export function mountManager(container, api, renderMarkdown, management) {
     groups.set(category, { section, quantity, entries, more })
   }
   const empty = el('div', 'sm-ui-empty')
-  results.append(summary, listStatus, list, empty)
+  const projectHint = el('div', 'sm-ui-project-filter-hint')
+  projectHint.hidden = true
+  const projectHintText = el('span')
+  const revealProject = button('', 'sm-ui-text-action', () => {
+    if (!projectSkills.length) return scopeFilters.showAllModes()
+    query = ''
+    search.value = ''
+    setFilter('all', true)
+  })
+  projectHint.append(projectHintText, revealProject)
+  results.append(summary, listStatus, projectHint, list, empty)
   const scopeFilters = management && createScopeFilters(doc, {
     ...management,
     menuTrigger, openMenu,
@@ -680,7 +739,10 @@ export function mountManager(container, api, renderMarkdown, management) {
     },
   })
   listPane.append(header)
-  if (scopeFilters) listPane.append(scopeFilters.node)
+  if (scopeFilters) {
+    scopeFilters.setWorkspacesWithSkills(management.preferences.workspacesWithSkills ?? [])
+    listPane.append(scopeFilters.node)
+  }
   listPane.append(searchBox, results)
   const morePane = el('section', 'sm-ui-subpage sm-ui-more-page')
   const moreHeader = el('header', 'sm-ui-more-head')
@@ -689,9 +751,10 @@ export function mountManager(container, api, renderMarkdown, management) {
   labelButton(moreBack, '返回技能列表')
   moreHeader.append(moreBack)
   const moreHeading = addHeading(moreHeader, '内置技能')
+  moreHeading.id = `${prefix}-builtin-heading`
   const moreRows = el('div', 'sm-ui-rows')
   moreRows.setAttribute('role', 'list')
-  moreRows.setAttribute('aria-label', '全部内置技能')
+  moreRows.setAttribute('aria-labelledby', moreHeading.id)
   const moreEmpty = el('p', 'sm-ui-subtitle', '此视图没有内置技能。')
   morePane.append(moreHeader, moreRows, moreEmpty)
   morePane.hidden = true
@@ -734,7 +797,7 @@ export function mountManager(container, api, renderMarkdown, management) {
       fixed.htmlFor = open.id
       row.classList.add('sm-ui-skill-row')
       row.insertBefore(fixed, control)
-      const hint = appendInvocationHint(row, open, fixed, control)
+      const hint = appendInvocationHint(row, fixed, { open, control })
       const moreIcon = more.querySelector('[data-pen-icon]')
       moreIcon.replaceChildren(icon(moreIcon.dataset.penIcon, 16))
       row.setAttribute('role', 'listitem')
@@ -826,9 +889,31 @@ export function mountManager(container, api, renderMarkdown, management) {
     return view.row
   }
 
+  function updateProjectHint(hasMatches) {
+    projectHint.hidden = true
+    if (!management?.workspaceId || !hasLoaded || readError || hasMatches) return
+    if (projectSkills.length) {
+      const keyword = query.trim()
+      if (!keyword && filter === 'all') return
+      let message = '当前筛选未匹配到项目技能。'
+      if (!keyword && projectSkills.length === 1) {
+        const [skill] = projectSkills
+        message = `项目技能 ${skill.name} · ${skillState(skill, snapshot.mode).label}`
+      }
+      projectHintText.textContent = message
+      revealProject.textContent = '查看项目技能'
+    } else {
+      if (!management.presetId || snapshot.complete === false || !management.preferences.workspacesWithSkills?.includes(management.workspaceId)) return
+      projectHintText.textContent = '当前模式未列出项目技能。'
+      revealProject.textContent = '查看全部模式'
+    }
+    projectHint.hidden = false
+  }
+
   function updateRows(items) {
     const focused = list.contains(doc.activeElement) ? doc.activeElement : null
-    const buckets = Map.groupBy(items, categoryOf)
+    const buckets = Map.groupBy(items, listGroup)
+    updateProjectHint(buckets.has('project'))
     for (const [category, { section, quantity, entries, more }] of groups) {
       const groupItems = buckets.get(category) || []
       const shown = more ? builtinPreview(groupItems, !!query.trim()) : groupItems
@@ -858,10 +943,11 @@ export function mountManager(container, api, renderMarkdown, management) {
   }
 
   function renderMore() {
-    const builtin = snapshot.items.filter(item => categoryOf(item) === 'builtin')
-    const { cards } = inventoryResults(builtin, packagesById, { sort })
-    updateEntries(moreRows, cards)
-    moreEmpty.hidden = cards.length > 0
+    const { cards } = inventoryResults(snapshot.items, packagesById, { filter, sort })
+    const builtin = cards.filter(card => listGroup(card) === 'builtin')
+    moreHeading.textContent = filter === 'all' ? '内置技能' : `可${tabButtons.get(filter).textContent}调用的内置技能`
+    updateEntries(moreRows, builtin)
+    moreEmpty.hidden = builtin.length > 0
     morePane.setAttribute('aria-busy', String(reading || scanning))
     if (activeMenu) positionMenu()
   }
@@ -873,7 +959,7 @@ export function mountManager(container, api, renderMarkdown, management) {
       hint = filter === 'all' ? text('skv-226', '试试其他关键词，或清除搜索查看全部技能。') : '试试其他关键词，或清除搜索查看当前筛选下的技能。'
       action = button('清除搜索', 'sm-ui-button', clearSearch)
     } else if (filter !== 'all' && snapshot.items.length) {
-      heading = `没有${tabButtons.get(filter).textContent}的技能`
+      heading = `没有可${tabButtons.get(filter).textContent}调用的技能`
       hint = '切换筛选条件查看其他技能。'
       action = button('查看全部', 'sm-ui-button', () => setFilter('all', true))
     } else {
@@ -919,7 +1005,7 @@ export function mountManager(container, api, renderMarkdown, management) {
       tab.tabIndex = value === filter ? 0 : -1
     }
     const { cards: items, skillCount, packageCount } = inventoryResults(snapshot.items, packagesById, { query, filter, sort })
-    const sortName = designMenus.sort.find(entry => entry.action === sort)?.label || '最近更新'
+    const sortName = sortOptions.find(entry => entry.action === sort)?.label ?? sortOptions[0].label
     sortLabel.textContent = sortName
     labelButton(sortButton, `排序方式 · ${sortName}`)
     sortButton.hidden = items.length === 0
@@ -941,7 +1027,7 @@ export function mountManager(container, api, renderMarkdown, management) {
     refreshButton.setAttribute('aria-busy', String(scanning))
     renderStatus(listStatus)
     updateRows(items)
-    empty.hidden = items.length > 0 || !hasLoaded || !!readError || (snapshot.complete === false && !snapshot.items.length)
+    empty.hidden = items.length > 0 || (!keyword && !projectHint.hidden) || !hasLoaded || !!readError || (snapshot.complete === false && !snapshot.items.length)
     if (empty.hidden) empty.removeAttribute('data-state')
     else {
       const emptyState = JSON.stringify([query, filter, snapshot.items.length])
@@ -1273,7 +1359,7 @@ export function mountManager(container, api, renderMarkdown, management) {
         locationRow('说明文件', detail.files?.entryPath || item.path.split(/[/\\]/).pop()))
       if (detail.files?.archived) fields.append(locationRow('存储方式', 'DSH 应用归档，可在“文件”中浏览。'))
     } else if (!item.resourceBase) fields.append(locationRow('说明形式', '由提供方直接提供正文'))
-    const category = categoryNames.get(categoryOf(item))
+    const category = groupNames.get(listGroup(item))
     const origin = locationRow('来源', category === source ? source : `${category} · ${source}`)
     origin.classList.add('sm-ui-origin')
     fields.append(origin)
@@ -1500,7 +1586,7 @@ export function mountManager(container, api, renderMarkdown, management) {
     else if (route === 'package') {
       const bundle = packagesById.get(openPackageId)
       if (bundle) {
-        packageView.show(bundle.pkg, bundle.members, packageQuery, { reset: packageReset, filter: packageFilter, mode: snapshot.mode, focus: packageFocus,
+        packageView.show(bundle.pkg, bundle.members, packageQuery, { reset: packageReset, filter: packageFilter, sort, mode: snapshot.mode, focus: packageFocus,
           backLabel: inMore ? '返回内置技能' : '返回技能列表', removalOrigin: removalOrigin(bundle.members[0]) })
         packageReset = false
         packageFocus = false
@@ -1532,6 +1618,7 @@ export function mountManager(container, api, renderMarkdown, management) {
   page.dataset.view = 'list'
   attachHeaderScroll(scroller, header, scope.signal)
   void load()
+  queueMicrotask(() => void refreshWorkspaceSkills())
   if (management?.focus) focusKey(management.focus, search)
 
   return function dispose() {

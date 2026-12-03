@@ -75,8 +75,9 @@ test('the default view sends neither a workspace nor a mode and does not access 
   }
   const api = createManagerApi(ctx, { workspaceId: '', presetId: '' }, null, new AbortController().signal)
   await api.list()
+  await api.workspacesWithSkills()
   await api.refresh()
-  assert.deepEqual(calls, [{ operation: 'list', params: {} }, { operation: 'refresh', params: {} }])
+  assert.deepEqual(calls, ['list', 'workspacesWithSkills', 'refresh'].map(operation => ({ operation, params: {} })))
 })
 
 function creatorFixture({ target = { workspaceId: 'project', cwd: '/project', agentPreset: 'standard' }, onPrepare, onCreate, onDraft, onOpen } = {}) {
@@ -126,13 +127,14 @@ test('the create entry opens only a new editable draft in the selected workspace
   ])
 })
 
-test('the default directory view uses the validated native directory, not another conversation’s workspace', async () => {
+test('global creation opens an editable cross-workspace skill draft from the validated native directory', async () => {
   const { api, calls } = creatorFixture({ target: { cwd: '/native-default', agentPreset: 'standard' } })
   await api.openCreatorDraft()
   assert.deepEqual(calls.slice(0, 2), [
     ['prepareCreator', { presetId: 'memory-chat' }],
     ['create', { cwd: '/native-default', agentPreset: 'standard' }],
   ])
+  assert.match(calls.find(([event]) => event === 'draft')[1].prompt, /^\/skill-creator .*DSH 个人技能目录.*跨工作区/)
 })
 
 test('Host refusal to select a compatible mode creates no Session', async () => {

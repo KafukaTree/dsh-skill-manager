@@ -1,12 +1,12 @@
-export const AGENT_FILTERS = [
-  { value: 'all', label: '全部' },
-  { value: 'on', label: 'Agent 可调用' },
-  { value: 'off', label: 'Agent 不可调用' },
+export const INVOCATION_FILTERS = [
+  { value: 'all', label: '全部', hint: '显示当前范围内的所有技能。' },
+  { value: 'canAuto', label: '自动', hint: 'Agent 可以按需调用这些技能。' },
+  { value: 'canManual', label: '手动', hint: '你可以在对话中用斜杠命令调用这些技能。' },
 ]
 
 const channels = { both: '自动＋手动', model: '仅自动', manual: '仅手动', none: '不可调用' }
 export const SKILL_STATE_FILTERS = [
-  ...AGENT_FILTERS,
+  ...INVOCATION_FILTERS,
   ...Object.entries(channels).map(([value, label]) => ({ value, label, group: 'channels' })),
   { value: 'package', label: '包内引用', group: 'reference' },
   { value: 'excluded', label: '模式限制', group: 'reason' },
@@ -124,8 +124,8 @@ export function matchesSkillState(entry, filter = 'all') {
   const members = groupMembers(entry)
   if (members && entry.pkg?.enabled !== false) return members.some(member => matchesSkillState(member, filter))
   const state = skillState(entry)
-  if (filter === 'on') return state.model
-  if (filter === 'off') return !state.model
+  if (filter === 'canAuto') return state.model
+  if (filter === 'canManual') return state.user
   if (filter === 'none') return !state.model && !state.user
   if (filter === 'package') return state.referenced
   if (entry.modeStates?.length && ['both', 'model', 'manual', 'excluded', 'noTool', 'shadowed', 'unavailable'].includes(filter)) {

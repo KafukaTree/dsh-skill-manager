@@ -1,6 +1,7 @@
 import { controlIcon } from './control-icon.mjs'
 import { skillAppearance } from './design.mjs'
 import { createFileView } from './file-view.mjs'
+import { isProjectEntry, sortInventory } from './inventory.mjs'
 import { appendInvocationHint } from './invocation-hint.mjs'
 import { matchesSkillState, packageModes, skillState, SKILL_STATE_FILTERS } from './skill-state.mjs'
 
@@ -225,7 +226,7 @@ export function createPackageView(container, api, { back, openSkill, setEnabled,
     copy.append(name, desc)
     open.append(glyph, copy, state, rightArrow())
     row.append(open)
-    const hint = appendInvocationHint(row, open, state)
+    const hint = appendInvocationHint(row, state, { open })
     return { row, open, glyph, name, desc, state, hint }
   }
 
@@ -238,6 +239,7 @@ export function createPackageView(container, api, { back, openSkill, setEnabled,
   function renderMembers() {
     const word = normalize(search.value)
     const visible = members.filter(member => matchesSkillState(member, selectedFilter) && matchesMember(member, word))
+    const mixedSources = members.some(isProjectEntry) && members.some(member => !isProjectEntry(member))
     filterLabel.textContent = SKILL_STATE_FILTERS.find(({ value }) => value === selectedFilter).label
     filter.setAttribute('aria-label', `包内技能调用状态 · ${filterLabel.textContent}`)
     clear.hidden = !search.value
@@ -258,7 +260,7 @@ export function createPackageView(container, api, { back, openSkill, setEnabled,
       if (parts.desc.textContent !== desc) parts.desc.textContent = desc
       parts.desc.hidden = !desc
       const state = skillState(member, mode)
-      const labels = state.labels.join(' · ')
+      const labels = mixedSources && isProjectEntry(member) ? ['项目技能', ...state.labels].join(' · ') : state.labels.join(' · ')
       if (parts.state.textContent !== labels) parts.state.textContent = labels
       if (parts.hint.textContent !== state.detail) parts.hint.textContent = state.detail
       parts.row.dataset.state = state.key
@@ -325,7 +327,7 @@ export function createPackageView(container, api, { back, openSkill, setEnabled,
     const entering = fresh || root.hidden || root.parentNode !== container
     if (fresh) files.hide()
     pkg = nextPackage
-    members = nextMembers || []
+    members = sortInventory([...(nextMembers ?? [])], options.sort)
     mode = options.mode
     if (fresh) {
       gateError.textContent = ''
