@@ -1,7 +1,8 @@
 {
   "meta": {
     "title": "Skill manager",
-    "description": "Browse skills across modes and see how each mode supports automatic and manual invocation. Manage skill directories, import, delete and restore your own skills and packages, or create a skill in a new conversation."
+    "description": "Browse skills across modes and see how each mode supports automatic and manual invocation. Manage skill directories, import, delete and restore your own skills and packages, or create a skill in a new conversation.",
+    "detail": "docs/DETAIL.md"
   },
   "document": {
     "loading": "Loading document",

@@ -4,7 +4,7 @@ export const AGENT_FILTERS = [
   { value: 'off', label: 'Agent 不可调用' },
 ]
 
-const channels = { both: 'Agent 与手动调用', model: '仅 Agent 调用', manual: '仅手动调用', none: '均不可调用' }
+const channels = { both: '自动＋手动', model: '仅自动', manual: '仅手动', none: '不可调用' }
 export const SKILL_STATE_FILTERS = [
   ...AGENT_FILTERS,
   ...Object.entries(channels).map(([value, label]) => ({ value, label, group: 'channels' })),
@@ -68,10 +68,10 @@ function definitionState(entry, mode) {
   }
   const currentMode = modeName(mode) || '此模式'
   if (entry.excluded) return state('excluded', '模式限制', `${currentMode}的技能规则限制了 ${entry.name}。在此模式中，Agent 和手动命令都无法调用它。`)
-  if (entry.invocationAvailable === false) return state('noTool', '模式未提供入口', `${currentMode}未提供技能调用工具。可在管理器中查看此技能的说明。`)
-  if (entry.packageEnabled === false || entry.package?.enabled === false) return state('off', '技能包已停用', '所属技能包已停用。启用技能包后可恢复此成员原有的调用设置。')
+  if (entry.invocationAvailable === false) return state('noTool', '模式未提供入口', `${currentMode}未提供技能调用工具，Agent 自动调用和对话中的手动命令均不可用。`)
+  if (entry.packageEnabled === false || entry.package?.enabled === false) return state('off', '技能包已停用', '所属技能包已停用，Agent 和手动命令均无法调用此技能。启用技能包可恢复原有设置。')
   if (entry.manualCommand && (entry.shadowedBy || entry.effective === false)) {
-    return state('manual', channels.manual, `按名称加载时会使用另一项同名技能。输入 ${entry.manualCommand} 可调用这个包的成员。`, false, true)
+    return state('manual', channels.manual, `Agent 按名称加载时会使用另一项同名技能。你可以在对话中输入 ${entry.manualCommand} 调用这个包的成员。`, false, true)
   }
   if (entry.shadowedBy) return state('shadowed', '同名技能优先', '按名称调用时会使用另一个来源的同名技能。')
   if (entry.effective === false) return state('unavailable', '定义未生效', '此来源的技能定义未在当前技能目录中生效。')
@@ -81,8 +81,8 @@ function definitionState(entry, mode) {
   const command = entry.manualCommand || (entry.invocation?.userInvocable === true && `/${entry.name}`)
   const user = Boolean(command)
   const key = model ? (user ? 'both' : 'model') : user ? 'manual' : 'off'
-  const agentDetail = model ? 'Agent 可按需加载此技能。' : 'Agent 自动调用已关闭。'
-  const userDetail = user ? `可在消息中输入 ${command} 手动调用。` : '手动调用入口已关闭。'
+  const agentDetail = model ? '任务需要时，Agent 可以自行加载这个技能。' : 'Agent 不会自行加载这个技能。'
+  const userDetail = user ? `你${model ? '也' : ''}可以在对话中输入 ${command} 手动调用。` : '此技能未提供手动调用命令。'
   return state(key, channels[key] || channels.none, agentDetail + userDetail, model, user)
 }
 

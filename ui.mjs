@@ -7,6 +7,7 @@ import { createFileView } from './file-view.mjs'
 import { AGENT_FILTERS, skillState } from './skill-state.mjs'
 import { createScopeFilters } from './mode-view.mjs'
 import { attachHeaderScroll } from './header-scroll.mjs'
+import { appendInvocationHint, attachInvocationHints } from './invocation-hint.mjs'
 
 const text = designText
 const sourceNames = new Map(Object.entries({
@@ -163,6 +164,7 @@ export function mountManager(container, api, renderMarkdown, management) {
   scroller.append(page)
   root.append(scroller, toastStack)
   container.append(root)
+  const dismissInvocationHint = attachInvocationHints(root, scope.signal)
   const packageView = createPackageView(packagePane, api, {
     renderMarkdown, menuTrigger, openMenu,
     back: () => navigate(inMore ? 'builtin' : 'list'),
@@ -279,6 +281,7 @@ export function mountManager(container, api, renderMarkdown, management) {
   }
 
   function openMenu(anchor, kind, entries, select, first = 'first') {
+    dismissInvocationHint()
     if (activeMenu?.anchor === anchor) { closeMenu(true); return }
     closeMenu()
     const node = el('div', `sm-ui-menu sm-ui-menu-${kind}`)
@@ -703,7 +706,6 @@ export function mountManager(container, api, renderMarkdown, management) {
     // Keep keyboard focus on an in-flight switch while suppressing repeated writes.
     control.setAttribute('aria-disabled', String(control.disabled || busy))
     control.setAttribute('aria-busy', String(busy))
-    control.title = control.disabled ? item.toggleReason || '调用方式由来源管理' : `${item.name} · ${skillState(item, snapshot.mode).detail}`
   }
 
   function originLabel(item) {
@@ -727,11 +729,12 @@ export function mountManager(container, api, renderMarkdown, management) {
       const open = remember(part(row, 'open'), `open-${item.id}`)
       const more = remember(part(row, 'more'), `more-${item.id}`)
       const control = remember(part(row, 'switch'), `switch-${item.id}`)
-      const fixed = el('span', 'sm-ui-state-label sm-ui-fixed-state')
+      const fixed = el('label', 'sm-ui-state-label sm-ui-fixed-state')
+      open.id = `${prefix}-open-${item.id}`
+      fixed.htmlFor = open.id
       row.classList.add('sm-ui-skill-row')
-      fixed.id = `${prefix}-state-${item.id}`
-      open.setAttribute('aria-describedby', fixed.id)
       row.insertBefore(fixed, control)
+      const hint = appendInvocationHint(row, open, fixed, control)
       const moreIcon = more.querySelector('[data-pen-icon]')
       moreIcon.replaceChildren(icon(moreIcon.dataset.penIcon, 16))
       row.setAttribute('role', 'listitem')
@@ -751,7 +754,7 @@ export function mountManager(container, api, renderMarkdown, management) {
           else showDetail(item.id, more.dataset.smFocus, action)
         }, first)
       })
-      view = { row, open, more, control, fixed, title: part(row, 'title'), description: part(row, 'description'), glyph: part(row, 'glyph'), tile: part(row, 'tile') }
+      view = { row, open, more, control, fixed, hint, title: part(row, 'title'), description: part(row, 'description'), glyph: part(row, 'glyph'), tile: part(row, 'tile') }
       rows.set(item.id, view)
     }
     const origin = duplicateNames.has(item.name) ? originLabel(item) : ''
@@ -772,13 +775,13 @@ export function mountManager(container, api, renderMarkdown, management) {
     }
     const description = item.description || ''
     if (view.description.textContent !== description) view.description.textContent = description
-    view.open.title = qualifier ? [accessibleName, description].filter(Boolean).join('\n') : description || item.name
     // An overridden file still has an editable preference in its own detail view.
     const toggleable = canToggle(item) && item.effective !== false
     const state = skillState(item, snapshot.mode)
     view.control.hidden = !toggleable
-    view.fixed.textContent = state.labels.join(' · ')
-    view.fixed.title = state.detail
+    view.fixed.textContent = state.labels.join('\n')
+    view.open.title = qualifier ? [accessibleName, description].filter(Boolean).join('\n') : description || item.name
+    if (view.hint.textContent !== state.detail) view.hint.textContent = state.detail
     if (toggleable) applySwitch(view.control, item, accessibleName)
     return view.row
   }
@@ -950,6 +953,7 @@ export function mountManager(container, api, renderMarkdown, management) {
   }
 
   function navigate(next, key) {
+    dismissInvocationHint()
     closeMenu()
     const from = route
     if (route === 'list' && next !== 'list') { listScroll = scroller.scrollTop; returnKey = key }
@@ -1246,7 +1250,9 @@ export function mountManager(container, api, renderMarkdown, management) {
     const label = el('div', 'sm-ui-status-copy')
     const toggleable = canToggle(item)
     const state = skillState(item, snapshot.mode)
-    label.append(el('h2', '', '调用方式'), el('p', 'sm-ui-subtitle', state.detail))
+    const invocationDetail = el('p', 'sm-ui-subtitle', state.detail)
+    invocationDetail.id = `${prefix}-detail-invocation`
+    label.append(el('h2', '', '调用方式'), invocationDetail)
     if (!toggleable && item.toggleReason && (state.model || state.user)) label.append(el('p', 'sm-ui-subtitle', item.toggleReason))
     const switchLabel = 'Agent 自动调用设置'
     status.append(label, el('span', 'sm-ui-state-label', toggleable ? switchLabel : state.label))
@@ -1254,6 +1260,8 @@ export function mountManager(container, api, renderMarkdown, management) {
       const control = remember(button('', 'sm-ui-detail-switch', () => toggle(item.id, !item.enabled)), 'detail-switch')
       control.append(el('span'))
       applySwitch(control, item)
+      control.setAttribute('aria-describedby', invocationDetail.id)
+      control.title = state.detail
       status.append(control)
     }
     const location = el('section', 'sm-ui-detail-section')

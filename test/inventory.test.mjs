@@ -70,9 +70,12 @@ test('invocation labels and filters distinguish public channels, documented refe
     assert.notEqual(matchesSkillState(row, 'on'), matchesSkillState(row, 'off'))
     assert.equal(['both', 'model', 'manual', 'none'].filter(filter => matchesSkillState(row, filter)).length, 1)
   }
-  assert.match(skillState(manual).detail, /Agent 自动调用已关闭.*\/review/)
-  assert.match(skillState(model).detail, /Agent 可按需加载.*手动调用入口已关闭/)
-  assert.deepEqual(skillState({ ...manual, referencedBy }).labels, ['仅手动调用', '包内引用'])
+  assert.match(skillState(manual).detail, /Agent 不会自行加载.*在对话中输入 \/review/)
+  assert.equal(skillState(model).detail, '任务需要时，Agent 可以自行加载这个技能。此技能未提供手动调用命令。')
+  assert.match(skillState(both).detail, /Agent 可以自行加载.*也可以在对话中输入 \/review/)
+  assert.doesNotMatch(skillState({ ...both, excluded: true }).detail, /\/review/)
+  assert.deepEqual([both, manual, model, stopped].map(row => skillState(row).label), ['自动＋手动', '仅手动', '仅自动', '不可调用'])
+  assert.deepEqual(skillState({ ...manual, referencedBy }).labels, ['仅手动', '包内引用'])
   const restricted = skillState({ ...model, excluded: true }, { id: 'cordis' })
   assert.equal(restricted.label, '模式限制')
   assert.match(restricted.detail, /创造模式.*review/)
@@ -114,7 +117,7 @@ test('all modes show the available command and distinguish a package member from
   assert.ok(matchesSkillState(row, 'manual'))
   assert.ok(matchesSkillState(row, 'shadowed'))
   assert.equal(skillState({ ...member, invocation: { modelInvocable: false, userInvocable: true } }).detail,
-    'Agent 自动调用已关闭。可在消息中输入 /arena 手动调用。')
+    'Agent 不会自行加载这个技能。你可以在对话中输入 /arena 手动调用。')
 })
 
 test('the independent catalog separates modes with usable, restricted and unobserved definitions', () => {
@@ -124,7 +127,7 @@ test('the independent catalog separates modes with usable, restricted and unobse
     { id: 'review', name: '评审模式', available: null },
   ] }
   assert.equal(skillState(row).key, 'model')
-  assert.match(skillState(row).detail, /在标准模式中.*Agent 可按需加载.*在创造模式中.*限制.*评审模式的目录尚未读全/)
+  assert.match(skillState(row).detail, /在标准模式中.*Agent 可以自行加载.*在创造模式中.*限制.*评审模式的目录尚未读全/)
   assert.ok(matchesSkillState(row, 'on'))
   assert.ok(matchesSkillState(row, 'excluded'))
   const selected = skillState(row, { id: 'cordis', source: 'preset' })

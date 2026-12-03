@@ -1,6 +1,6 @@
 {
   "name": "@kafukatree/dsh-skill-manager",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "type": "module",
   "description": "A DeepSeek Harness sidebar for browsing, importing, and creating agent skills by workspace and mode.",
   "license": "MIT",
@@ -27,6 +27,7 @@
     "client.js",
     "cordis.patch.yml",
     "design/",
+    "docs/",
     "scripts/build.mjs",
     "scripts/export-design.py",
     "scripts/run-tests.mjs",

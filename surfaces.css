@@ -78,7 +78,7 @@
 
 /* Inventory cards share their full hit area with the opening button. The two
    trailing actions have their own stacking level and keyboard targets. */
-.sm-manager .sm-ui-rows { gap: 2px; margin-block-start: 8px; }
+.sm-manager .sm-ui-rows { container: sm-rows / inline-size; gap: 2px; margin-block-start: 8px; }
 .sm-manager .sm-pen-row {
   position: relative;
   min-block-size: 64px;
@@ -89,25 +89,45 @@
 }
 .sm-manager .sm-pen-row:active { background: var(--sm-active); }
 .sm-manager .sm-ui-skill-row {
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  grid-auto-columns: max-content;
+  grid-template-columns: minmax(0, 1fr) 28px 84px 36px;
+  grid-template-areas: "skill more state toggle";
 }
-.sm-manager .sm-ui-skill-row .sm-ui-fixed-state { pointer-events: none; }
-@container sm-library (width < 510px) {
+.sm-ui-skill-row [data-part="open"] { grid-area: skill; }
+.sm-ui-skill-row [data-part="more"] { grid-area: more; }
+.sm-ui-skill-row [data-part="switch"] { grid-area: toggle; }
+.sm-manager .sm-ui-skill-row .sm-ui-fixed-state {
+  grid-area: state;
+  min-inline-size: 0;
+  text-align: end;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.sm-manager .sm-ui-invocation-hint {
+  position: absolute;
+  z-index: 5;
+  inset: auto;
+  width: max-content;
+  overflow: auto;
+  margin: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-tooltip-bg, #303136);
+  color: var(--dsw-alias-tooltip-label, #fff);
+  font: 400 13px/20px var(--sm-font);
+  text-align: start;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.sm-manager .sm-ui-invocation-hint[popover] { position: fixed; }
+@container sm-rows (width < 510px) {
   .sm-manager .sm-ui-skill-row {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) 28px 36px;
     grid-template-areas: "skill more toggle" "state more toggle";
     row-gap: 2px;
   }
-  .sm-manager .sm-ui-skill-row:has([data-part="switch"][hidden]) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "skill more" "state more";
-  }
-  .sm-ui-skill-row [data-part="open"] { grid-area: skill; }
-  .sm-ui-skill-row [data-part="more"] { grid-area: more; }
-  .sm-ui-skill-row [data-part="switch"] { grid-area: toggle; }
-  .sm-manager .sm-ui-skill-row .sm-ui-fixed-state { grid-area: state; padding-inline-start: 62px; white-space: normal; }
+  .sm-manager .sm-ui-skill-row .sm-ui-fixed-state { padding-inline-start: 62px; text-align: start; }
 }
 .sm-manager .sm-pen-row [data-part="open"] { min-height: 48px; gap: 14px; }
 .sm-manager .sm-pen-row [data-part="open"]::after {

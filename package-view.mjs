@@ -1,6 +1,7 @@
 import { controlIcon } from './control-icon.mjs'
 import { skillAppearance } from './design.mjs'
 import { createFileView } from './file-view.mjs'
+import { appendInvocationHint } from './invocation-hint.mjs'
 import { matchesSkillState, packageModes, skillState, SKILL_STATE_FILTERS } from './skill-state.mjs'
 
 let instance = 0
@@ -224,7 +225,8 @@ export function createPackageView(container, api, { back, openSkill, setEnabled,
     copy.append(name, desc)
     open.append(glyph, copy, state, rightArrow())
     row.append(open)
-    return { row, open, glyph, name, desc, state }
+    const hint = appendInvocationHint(row, open, state)
+    return { row, open, glyph, name, desc, state, hint }
   }
 
   function rightArrow() {
@@ -258,7 +260,7 @@ export function createPackageView(container, api, { back, openSkill, setEnabled,
       const state = skillState(member, mode)
       const labels = state.labels.join(' · ')
       if (parts.state.textContent !== labels) parts.state.textContent = labels
-      parts.state.title = state.detail
+      if (parts.hint.textContent !== state.detail) parts.hint.textContent = state.detail
       parts.row.dataset.state = state.key
       if (parts.row !== next) memberList.insertBefore(parts.row, next)
       next = parts.row.nextElementSibling

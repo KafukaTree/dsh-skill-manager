@@ -1,7 +1,8 @@
 {
   "meta": {
     "title": "技能管理器",
-    "description": "在侧栏浏览所有模式的技能，查看各模式的 Agent 和手动调用方式。管理技能目录，导入、删除或恢复自己的技能和工具包，也可在新会话中让 Agent 编写技能。"
+    "description": "在侧栏浏览所有模式的技能，查看各模式的 Agent 和手动调用方式。管理技能目录，导入、删除或恢复自己的技能和工具包，也可在新会话中让 Agent 编写技能。",
+    "detail": "docs/DETAIL.zh.md"
   },
   "document": {
     "loading": "正在读取文档",

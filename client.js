@@ -986,7 +986,7 @@
     { value: "on", label: "Agent 可调用" },
     { value: "off", label: "Agent 不可调用" }
   ];
-  var channels = { both: "Agent 与手动调用", model: "仅 Agent 调用", manual: "仅手动调用", none: "均不可调用" };
+  var channels = { both: "自动＋手动", model: "仅自动", manual: "仅手动", none: "不可调用" };
   var SKILL_STATE_FILTERS = [
     ...AGENT_FILTERS,
     ...Object.entries(channels).map(([value, label]) => ({ value, label, group: "channels" })),
@@ -1051,10 +1051,10 @@
     }
     const currentMode = modeName(mode) || "此模式";
     if (entry.excluded) return state("excluded", "模式限制", `${currentMode}的技能规则限制了 ${entry.name}。在此模式中，Agent 和手动命令都无法调用它。`);
-    if (entry.invocationAvailable === false) return state("noTool", "模式未提供入口", `${currentMode}未提供技能调用工具。可在管理器中查看此技能的说明。`);
-    if (entry.packageEnabled === false || entry.package?.enabled === false) return state("off", "技能包已停用", "所属技能包已停用。启用技能包后可恢复此成员原有的调用设置。");
+    if (entry.invocationAvailable === false) return state("noTool", "模式未提供入口", `${currentMode}未提供技能调用工具，Agent 自动调用和对话中的手动命令均不可用。`);
+    if (entry.packageEnabled === false || entry.package?.enabled === false) return state("off", "技能包已停用", "所属技能包已停用，Agent 和手动命令均无法调用此技能。启用技能包可恢复原有设置。");
     if (entry.manualCommand && (entry.shadowedBy || entry.effective === false)) {
-      return state("manual", channels.manual, `按名称加载时会使用另一项同名技能。输入 ${entry.manualCommand} 可调用这个包的成员。`, false, true);
+      return state("manual", channels.manual, `Agent 按名称加载时会使用另一项同名技能。你可以在对话中输入 ${entry.manualCommand} 调用这个包的成员。`, false, true);
     }
     if (entry.shadowedBy) return state("shadowed", "同名技能优先", "按名称调用时会使用另一个来源的同名技能。");
     if (entry.effective === false) return state("unavailable", "定义未生效", "此来源的技能定义未在当前技能目录中生效。");
@@ -1062,8 +1062,8 @@
     const command = entry.manualCommand || entry.invocation?.userInvocable === true && `/${entry.name}`;
     const user = Boolean(command);
     const key = model ? user ? "both" : "model" : user ? "manual" : "off";
-    const agentDetail = model ? "Agent 可按需加载此技能。" : "Agent 自动调用已关闭。";
-    const userDetail = user ? `可在消息中输入 ${command} 手动调用。` : "手动调用入口已关闭。";
+    const agentDetail = model ? "任务需要时，Agent 可以自行加载这个技能。" : "Agent 不会自行加载这个技能。";
+    const userDetail = user ? `你${model ? "也" : ""}可以在对话中输入 ${command} 手动调用。` : "此技能未提供手动调用命令。";
     return state(key, channels[key] || channels.none, agentDetail + userDetail, model, user);
   }
   function acrossModes(entry) {
@@ -2089,7 +2089,7 @@
 
 /* Inventory cards share their full hit area with the opening button. The two
    trailing actions have their own stacking level and keyboard targets. */
-.sm-manager .sm-ui-rows { gap: 2px; margin-block-start: 8px; }
+.sm-manager .sm-ui-rows { container: sm-rows / inline-size; gap: 2px; margin-block-start: 8px; }
 .sm-manager .sm-pen-row {
   position: relative;
   min-block-size: 64px;
@@ -2100,25 +2100,45 @@
 }
 .sm-manager .sm-pen-row:active { background: var(--sm-active); }
 .sm-manager .sm-ui-skill-row {
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  grid-auto-columns: max-content;
+  grid-template-columns: minmax(0, 1fr) 28px 84px 36px;
+  grid-template-areas: "skill more state toggle";
 }
-.sm-manager .sm-ui-skill-row .sm-ui-fixed-state { pointer-events: none; }
-@container sm-library (width < 510px) {
+.sm-ui-skill-row [data-part="open"] { grid-area: skill; }
+.sm-ui-skill-row [data-part="more"] { grid-area: more; }
+.sm-ui-skill-row [data-part="switch"] { grid-area: toggle; }
+.sm-manager .sm-ui-skill-row .sm-ui-fixed-state {
+  grid-area: state;
+  min-inline-size: 0;
+  text-align: end;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.sm-manager .sm-ui-invocation-hint {
+  position: absolute;
+  z-index: 5;
+  inset: auto;
+  width: max-content;
+  overflow: auto;
+  margin: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-tooltip-bg, #303136);
+  color: var(--dsw-alias-tooltip-label, #fff);
+  font: 400 13px/20px var(--sm-font);
+  text-align: start;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.sm-manager .sm-ui-invocation-hint[popover] { position: fixed; }
+@container sm-rows (width < 510px) {
   .sm-manager .sm-ui-skill-row {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) 28px 36px;
     grid-template-areas: "skill more toggle" "state more toggle";
     row-gap: 2px;
   }
-  .sm-manager .sm-ui-skill-row:has([data-part="switch"][hidden]) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "skill more" "state more";
-  }
-  .sm-ui-skill-row [data-part="open"] { grid-area: skill; }
-  .sm-ui-skill-row [data-part="more"] { grid-area: more; }
-  .sm-ui-skill-row [data-part="switch"] { grid-area: toggle; }
-  .sm-manager .sm-ui-skill-row .sm-ui-fixed-state { grid-area: state; padding-inline-start: 62px; white-space: normal; }
+  .sm-manager .sm-ui-skill-row .sm-ui-fixed-state { padding-inline-start: 62px; text-align: start; }
 }
 .sm-manager .sm-pen-row [data-part="open"] { min-height: 48px; gap: 14px; }
 .sm-manager .sm-pen-row [data-part="open"]::after {
@@ -4527,6 +4547,135 @@ ${item.description || ""}`).includes(keyword)) continue;
     return { show, hide, dispose };
   }
 
+  // invocation-hint.mjs
+  var hintCount = 0;
+  function appendInvocationHint(row, open, label, control) {
+    const hint = row.ownerDocument.createElement("span");
+    hint.id = `sm-invocation-hint-${++hintCount}`;
+    hint.className = "sm-ui-invocation-hint";
+    hint.setAttribute("role", "tooltip");
+    hint.hidden = true;
+    if (hint.showPopover) hint.popover = "manual";
+    for (const trigger of [open, label, control]) {
+      if (!trigger) continue;
+      trigger.dataset.smInvocation = trigger === open ? "focus" : "hover";
+      trigger.setAttribute("aria-describedby", hint.id);
+    }
+    row.append(hint);
+    return hint;
+  }
+  function attachInvocationHints(root, signal) {
+    const doc = root.ownerDocument;
+    const win = doc.defaultView;
+    const resize = win.ResizeObserver && new win.ResizeObserver(position);
+    let hovered, focused, dismissed, active, timer;
+    function hide() {
+      win.clearTimeout(timer);
+      if (!active) return;
+      resize?.disconnect();
+      if (active.hint.popover && active.hint.matches(":popover-open")) active.hint.hidePopover();
+      active.hint.hidden = true;
+      active = null;
+    }
+    function dismiss() {
+      dismissed = hovered || focused;
+      hide();
+    }
+    function position() {
+      if (!active) return;
+      const { anchor, hint } = active;
+      const bounds = root.getBoundingClientRect();
+      const rect = anchor.getBoundingClientRect();
+      const left = Math.max(bounds.left, 0) + 8;
+      const right = Math.min(bounds.right, win.innerWidth) - 8;
+      const top = Math.max(bounds.top, 0) + 8;
+      const bottom = Math.min(bounds.bottom, win.innerHeight) - 8;
+      if (!rect.width || rect.bottom <= top || rect.top >= bottom || rect.right <= left || rect.left >= right) {
+        dismiss();
+        return;
+      }
+      const gap = 6;
+      const above = rect.top - top - gap;
+      const below = bottom - rect.bottom - gap;
+      hint.style.maxWidth = `${Math.min(360, right - left)}px`;
+      hint.style.maxHeight = `${Math.max(0, above, below)}px`;
+      const x = Math.max(left, Math.min((rect.left + rect.right - hint.offsetWidth) / 2, right - hint.offsetWidth));
+      const y = above >= hint.offsetHeight || above >= below ? rect.top - gap - hint.offsetHeight : rect.bottom + gap;
+      const origin = hint.popover ? null : hint.offsetParent?.getBoundingClientRect();
+      hint.style.left = `${x - (origin?.left ?? 0)}px`;
+      hint.style.top = `${y - (origin?.top ?? 0)}px`;
+    }
+    function update() {
+      win.clearTimeout(timer);
+      const trigger = hovered || focused;
+      if (trigger !== dismissed) dismissed = null;
+      if (!trigger) {
+        if (active) timer = win.setTimeout(hide, 140);
+        return;
+      }
+      if (trigger === dismissed) return;
+      const hint = doc.getElementById(trigger.getAttribute("aria-describedby"));
+      if (!hint) {
+        hide();
+        return;
+      }
+      const anchor = trigger.dataset.smInvocation === "focus" ? hint.parentElement.querySelector('[data-sm-invocation="hover"]') : trigger;
+      if (active?.hint === hint && (!hint.popover || hint.matches(":popover-open"))) {
+        active = { trigger, hint, anchor };
+        position();
+        return;
+      }
+      hide();
+      function show() {
+        if (!anchor?.getClientRects().length) return;
+        active = { trigger, hint, anchor };
+        hint.hidden = false;
+        hint.showPopover?.();
+        resize?.observe(root);
+        resize?.observe(hint);
+        resize?.observe(anchor);
+        position();
+      }
+      if (trigger === focused) show();
+      else timer = win.setTimeout(show, 350);
+    }
+    function trackPointer(event) {
+      if (event.pointerType === "touch") return;
+      const point = event.type === "pointerout" ? event.relatedTarget : event.target;
+      const next = point?.closest && root.contains(point) ? active?.hint.contains(point) ? active.trigger : point.closest('[data-sm-invocation="hover"]') : null;
+      if (hovered !== next) {
+        hovered = next;
+        update();
+      }
+    }
+    root.addEventListener("pointerover", trackPointer, { signal });
+    root.addEventListener("pointerout", trackPointer, { signal });
+    root.addEventListener("focusin", (event) => {
+      focused = event.target.matches("[data-sm-invocation]:focus-visible") ? event.target : null;
+      if (focused) hovered = null;
+      update();
+    }, { signal });
+    root.addEventListener("focusout", (event) => {
+      if (event.target === focused) {
+        focused = null;
+        update();
+      }
+    }, { signal });
+    doc.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !(hovered || focused)) return;
+      if (active) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      dismiss();
+    }, { capture: true, signal });
+    root.addEventListener("scroll", position, { capture: true, passive: true, signal });
+    win.addEventListener("resize", position, { signal });
+    win.addEventListener("blur", dismiss, { signal });
+    signal.addEventListener("abort", hide, { once: true });
+    return dismiss;
+  }
+
   // package-view.mjs
   var instance = 0;
   function normalize(value) {
@@ -4731,7 +4880,8 @@ ${item.description || ""}`).includes(keyword)) continue;
       copy.append(name2, desc);
       open.append(glyph2, copy, state, rightArrow());
       row.append(open);
-      return { row, open, glyph: glyph2, name: name2, desc, state };
+      const hint = appendInvocationHint(row, open, state);
+      return { row, open, glyph: glyph2, name: name2, desc, state, hint };
     }
     function rightArrow() {
       const arrow = controlIcon("arrow-left", 12);
@@ -4766,7 +4916,7 @@ ${item.description || ""}`).includes(keyword)) continue;
         const state = skillState(member, mode);
         const labels = state.labels.join(" · ");
         if (parts.state.textContent !== labels) parts.state.textContent = labels;
-        parts.state.title = state.detail;
+        if (parts.hint.textContent !== state.detail) parts.hint.textContent = state.detail;
         parts.row.dataset.state = state.key;
         if (parts.row !== next) memberList.insertBefore(parts.row, next);
         next = parts.row.nextElementSibling;
@@ -5137,6 +5287,7 @@ ${item.description || ""}`).includes(keyword)) continue;
     scroller.append(page);
     root.append(scroller, toastStack);
     container.append(root);
+    const dismissInvocationHint = attachInvocationHints(root, scope.signal);
     const packageView = createPackageView(packagePane, api, {
       renderMarkdown,
       menuTrigger,
@@ -5252,6 +5403,7 @@ ${item.description || ""}`).includes(keyword)) continue;
       node.style.top = `${top}px`;
     }
     function openMenu(anchor, kind, entries, select, first = "first") {
+      dismissInvocationHint();
       if (activeMenu?.anchor === anchor) {
         closeMenu(true);
         return;
@@ -5715,7 +5867,6 @@ ${item.description || ""}`).includes(keyword)) continue;
       control.disabled = !canToggle(item);
       control.setAttribute("aria-disabled", String(control.disabled || busy));
       control.setAttribute("aria-busy", String(busy));
-      control.title = control.disabled ? item.toggleReason || "调用方式由来源管理" : `${item.name} · ${skillState(item, snapshot2.mode).detail}`;
     }
     function originLabel(item) {
       if (item.package?.label) return item.package.label;
@@ -5736,11 +5887,12 @@ ${item.description || ""}`).includes(keyword)) continue;
         const open = remember(part(row, "open"), `open-${item.id}`);
         const more = remember(part(row, "more"), `more-${item.id}`);
         const control = remember(part(row, "switch"), `switch-${item.id}`);
-        const fixed = el2("span", "sm-ui-state-label sm-ui-fixed-state");
+        const fixed = el2("label", "sm-ui-state-label sm-ui-fixed-state");
+        open.id = `${prefix}-open-${item.id}`;
+        fixed.htmlFor = open.id;
         row.classList.add("sm-ui-skill-row");
-        fixed.id = `${prefix}-state-${item.id}`;
-        open.setAttribute("aria-describedby", fixed.id);
         row.insertBefore(fixed, control);
+        const hint = appendInvocationHint(row, open, fixed, control);
         const moreIcon = more.querySelector("[data-pen-icon]");
         moreIcon.replaceChildren(controlIcon(moreIcon.dataset.penIcon, 16));
         row.setAttribute("role", "listitem");
@@ -5760,7 +5912,7 @@ ${item.description || ""}`).includes(keyword)) continue;
             else showDetail(item.id, more.dataset.smFocus, action);
           }, first);
         });
-        view = { row, open, more, control, fixed, title: part(row, "title"), description: part(row, "description"), glyph: part(row, "glyph"), tile: part(row, "tile") };
+        view = { row, open, more, control, fixed, hint, title: part(row, "title"), description: part(row, "description"), glyph: part(row, "glyph"), tile: part(row, "tile") };
         rows.set(item.id, view);
       }
       const origin = duplicateNames.has(item.name) ? originLabel(item) : "";
@@ -5781,12 +5933,12 @@ ${item.description || ""}`).includes(keyword)) continue;
       }
       const description = item.description || "";
       if (view.description.textContent !== description) view.description.textContent = description;
-      view.open.title = qualifier ? [accessibleName, description].filter(Boolean).join("\n") : description || item.name;
       const toggleable = canToggle(item) && item.effective !== false;
       const state = skillState(item, snapshot2.mode);
       view.control.hidden = !toggleable;
-      view.fixed.textContent = state.labels.join(" · ");
-      view.fixed.title = state.detail;
+      view.fixed.textContent = state.labels.join("\n");
+      view.open.title = qualifier ? [accessibleName, description].filter(Boolean).join("\n") : description || item.name;
+      if (view.hint.textContent !== state.detail) view.hint.textContent = state.detail;
       if (toggleable) applySwitch(view.control, item, accessibleName);
       return view.row;
     }
@@ -5950,6 +6102,7 @@ ${item.description || ""}`).includes(keyword)) continue;
       }
     }
     function navigate(next, key) {
+      dismissInvocationHint();
       closeMenu();
       const from = route;
       if (route === "list" && next !== "list") {
@@ -6263,7 +6416,9 @@ ${item.description || ""}`).includes(keyword)) continue;
       const label = el2("div", "sm-ui-status-copy");
       const toggleable = canToggle(item);
       const state = skillState(item, snapshot2.mode);
-      label.append(el2("h2", "", "调用方式"), el2("p", "sm-ui-subtitle", state.detail));
+      const invocationDetail = el2("p", "sm-ui-subtitle", state.detail);
+      invocationDetail.id = `${prefix}-detail-invocation`;
+      label.append(el2("h2", "", "调用方式"), invocationDetail);
       if (!toggleable && item.toggleReason && (state.model || state.user)) label.append(el2("p", "sm-ui-subtitle", item.toggleReason));
       const switchLabel = "Agent 自动调用设置";
       status.append(label, el2("span", "sm-ui-state-label", toggleable ? switchLabel : state.label));
@@ -6271,6 +6426,8 @@ ${item.description || ""}`).includes(keyword)) continue;
         const control = remember(button2("", "sm-ui-detail-switch", () => toggle(item.id, !item.enabled)), "detail-switch");
         control.append(el2("span"));
         applySwitch(control, item);
+        control.setAttribute("aria-describedby", invocationDetail.id);
+        control.title = state.detail;
         status.append(control);
       }
       const location = el2("section", "sm-ui-detail-section");
@@ -6587,7 +6744,8 @@ ${item.description || ""}`).includes(keyword)) continue;
   var zh_default = {
     meta: {
       title: "技能管理器",
-      description: "在侧栏浏览所有模式的技能，查看各模式的 Agent 和手动调用方式。管理技能目录，导入、删除或恢复自己的技能和工具包，也可在新会话中让 Agent 编写技能。"
+      description: "在侧栏浏览所有模式的技能，查看各模式的 Agent 和手动调用方式。管理技能目录，导入、删除或恢复自己的技能和工具包，也可在新会话中让 Agent 编写技能。",
+      detail: "docs/DETAIL.zh.md"
     },
     document: {
       loading: "正在读取文档",
@@ -6605,7 +6763,8 @@ ${item.description || ""}`).includes(keyword)) continue;
   var en_default = {
     meta: {
       title: "Skill manager",
-      description: "Browse skills across modes and see how each mode supports automatic and manual invocation. Manage skill directories, import, delete and restore your own skills and packages, or create a skill in a new conversation."
+      description: "Browse skills across modes and see how each mode supports automatic and manual invocation. Manage skill directories, import, delete and restore your own skills and packages, or create a skill in a new conversation.",
+      detail: "docs/DETAIL.md"
     },
     document: {
       loading: "Loading document",
