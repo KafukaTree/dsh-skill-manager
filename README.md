@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/KafukaTree/dsh-skill-manager/v0.3.1/icon.svg" alt="" width="80" height="80">
+<img src="https://raw.githubusercontent.com/KafukaTree/dsh-skill-manager/v0.3.2/icon.svg" alt="技能管理器的魔法书标志" width="80" height="80">
 
 # DSH 技能管理器
 
