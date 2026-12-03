@@ -48,9 +48,12 @@ window.__ModuleLoader__.load({
     }
 
     function SidebarIcon({ size }) {
-      return React.createElement('img', {
-        src: brandIcon, alt: '', 'aria-hidden': true, draggable: false,
-        width: size, height: size, style: { display: 'block', transform: 'scale(1.3)' },
+      return React.createElement('span', {
+        'aria-hidden': true,
+        style: {
+          display: 'block', width: size, height: size, transform: 'scale(1.3)',
+          backgroundColor: 'currentColor', mask: `url(${JSON.stringify(brandIcon)}) center / contain no-repeat`,
+        },
       })
     }
 

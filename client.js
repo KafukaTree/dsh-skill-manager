@@ -321,7 +321,7 @@
   }
 
   // icon.svg
-  var icon_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">%0A  <title>Moon and star grimoire</title>%0A  <defs>%0A    <path id="sm-grimoire-cover" d="M2.5.5h17.85c1.1 0 1.65.54 1.65 1.6v19.67c0 1.02-.46 1.53-1.49 1.53H2.78c-1.83 0-2.78.88-2.78 1.82V3.3C0 1.72.91.5 2.5.5Z"/>%0A    <path id="sm-grimoire-pages" d="M0 24.55c0-1.35 1.17-2.4 2.78-2.4H20L22 1.9c.9.61 1.51 1.46 1.51 3.03v20.18c0 1.43-.8 2.19-2.19 2.19H3.27C1.27 27.3 0 26.49 0 24.55Z"/>%0A  </defs>%0A  <g transform="matrix(1 .22 -.27 .94 9.15 2.1)" stroke-linejoin="round" stroke-linecap="round">%0A    <g fill="%23fff" stroke="%23fff" stroke-width="2.85">%0A      <use href="%23sm-grimoire-pages"/>%0A      <use href="%23sm-grimoire-cover"/>%0A    </g>%0A    <use href="%23sm-grimoire-pages" fill="%23fff" stroke="%23000" stroke-width="1.56"/>%0A    <use href="%23sm-grimoire-cover" fill="%23fff" stroke="%23000" stroke-width="1.56"/>%0A    <g fill="none" stroke="%23000">%0A      <path d="M4.72.55V23.1" stroke-width="1.19"/>%0A      <path d="M.38 5.15h3.92M.2 18.35h4.1" stroke-width="1.02"/>%0A      <path d="m17.82.68 4 4.06m-4.17 18.41 4.23-4.24" stroke-width=".96"/>%0A      <path d="M9.93 6.32c-3.27 2.97-3.47 7.97-.33 10.72 3.13 2.76 8.43 1.82 10.11-2.73-2.63 2-5.72 1.94-7.95-.07-2.14-1.92-2.74-4.85-1.83-7.92Z" stroke-width="1.13"/>%0A    </g>%0A    <g fill="%23000">%0A      <path d="M15.49 4.77c.7 3.2 1.36 4.02 3.93 4.78-2.66.68-3.33 1.49-3.95 4.53-.59-3.05-1.3-3.82-3.88-4.54 2.57-.71 3.29-1.57 3.9-4.77Z"/>%0A      <path d="M4.29 24.91c3.38-.26 8.8-.2 13.39-.14 1.81.02 2.67-.08 3.37-.49-.26.84-1.38 1.23-3.06 1.23H6.28c-.81 0-1.63-.23-1.99-.6Z"/>%0A    </g>%0A  </g>%0A</svg>%0A';
+  var icon_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" color="%23000" style="color-scheme: light dark; color: light-dark(%23000, %23fff)">%0A  <title>Moon and star grimoire</title>%0A  <g transform="matrix(1 .22 -.27 .94 9.15 2.1)" stroke-linejoin="round" stroke-linecap="round">%0A    <g fill="none" stroke="currentColor">%0A      <path d="M22 1.9c.9.61 1.51 1.46 1.51 3.03v20.18c0 1.43-.8 2.19-2.19 2.19H3.27C1.27 27.3 0 26.49 0 24.55" stroke-width="1.56"/>%0A      <path d="M2.5.5h17.85c1.1 0 1.65.54 1.65 1.6v19.67c0 1.02-.46 1.53-1.49 1.53H2.78c-1.83 0-2.78.88-2.78 1.82V3.3C0 1.72.91.5 2.5.5Z" stroke-width="1.56"/>%0A      <path d="M4.72.55V23.1" stroke-width="1.19"/>%0A      <path d="M.38 5.15h3.92M.2 18.35h4.1" stroke-width="1.02"/>%0A      <path d="m17.82.68 4 4.06m-4.17 18.41 4.23-4.24" stroke-width=".96"/>%0A      <path d="M9.93 6.32c-3.27 2.97-3.47 7.97-.33 10.72 3.13 2.76 8.43 1.82 10.11-2.73-2.63 2-5.72 1.94-7.95-.07-2.14-1.92-2.74-4.85-1.83-7.92Z" stroke-width="1.13"/>%0A    </g>%0A    <g fill="currentColor">%0A      <path d="M15.49 4.77c.7 3.2 1.36 4.02 3.93 4.78-2.66.68-3.33 1.49-3.95 4.53-.59-3.05-1.3-3.82-3.88-4.54 2.57-.71 3.29-1.57 3.9-4.77Z"/>%0A      <path d="M4.29 24.91c3.38-.26 8.8-.2 13.39-.14 1.81.02 2.67-.08 3.37-.49-.26.84-1.38 1.23-3.06 1.23H6.28c-.81 0-1.63-.23-1.99-.6Z"/>%0A    </g>%0A  </g>%0A</svg>%0A';
 
   // design.mjs
   var designMenus = {
@@ -6667,14 +6667,16 @@ ${source.slice(header[0].length)}`;
         );
       }
       function SidebarIcon({ size }) {
-        return React.createElement("img", {
-          src: icon_default,
-          alt: "",
+        return React.createElement("span", {
           "aria-hidden": true,
-          draggable: false,
-          width: size,
-          height: size,
-          style: { display: "block", transform: "scale(1.3)" }
+          style: {
+            display: "block",
+            width: size,
+            height: size,
+            transform: "scale(1.3)",
+            backgroundColor: "currentColor",
+            mask: `url(${JSON.stringify(icon_default)}) center / contain no-repeat`
+          }
         });
       }
       return {
